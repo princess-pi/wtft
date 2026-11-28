@@ -229,7 +229,7 @@ function appendLine(file: string, line: string): void {
  * Refuse to read a ledger larger than this.
  * NOT a window: the reader takes the whole file or none of it. Refusing is
  * both simpler and stricter — a refusal cannot omit an edge silently. */
-export const MAX_LEDGER_BYTES = 64 * 1024 * 1024;
+export const MAX_LEDGER_BYTES = 128 * 1024 * 1024;
 
 /** Read the whole ledger, or refuse — never part of it.
  *  Open first, then ask the descriptor — not `statSync` then `readFileSync`:

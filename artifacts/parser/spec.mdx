@@ -27,7 +27,7 @@ The parser has no process of its own. Its main caller is the log parser daemon, 
 
 ## Two harnesses, one parser: the adapter seam
 
-Claude Code and Pi describe the same things with different field names. The parser keeps that difference in one place. Each harness has a small **parse adapter** (`extensions/lib/harness/<id>/parse.ts`) that knows only *where a field lives*. Everything about *what a number means* (pricing, cache-miss detection, classification) is shared code on the far side of the seam, so a new harness cannot get billing wrong.
+Claude Code and Pi describe the same things with different field names. The parser keeps that difference in one place. Each harness has a small **parse adapter** (`extensions/lib/harness/<id>/parse.ts`) that knows *where a field lives*, and splits a count the harness reports combined (Pi's output includes reasoning). Everything about *what a number means* (pricing, cache-miss detection, classification) is shared code on the far side of the seam.
 
 <div class="diagram"><img src="diagrams/adapters.svg" alt="Flowchart: each transcript line is offered to every adapter's matchAssistant; a claimed line becomes an AssistantTurn, each content block goes through adapter.readBlock into a ParsedBlock, and the shared buildInteraction takes it from there. An unclaimed line is not a turn." width="1547" height="303"></div>
 

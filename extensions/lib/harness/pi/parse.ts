@@ -22,13 +22,14 @@ const ID = "pi";
 function normalizeUsage(usage: any): NormalizedUsage {
 	const u = usage || {};
 	const nativeCost = u.cost?.total;
+	const reasoning = u.reasoning_tokens ?? u.reasoning ?? 0;
 	return {
 		input_tokens: u.input_tokens ?? u.input ?? 0,
-		output_tokens: u.output_tokens ?? u.output ?? 0,
+		output_tokens: Math.max(0, (u.output_tokens ?? u.output ?? 0) - reasoning),
 		cache_creation_input_tokens: u.cache_creation_input_tokens ?? u.cacheWrite ?? 0,
 		cache_read_input_tokens: u.cache_read_input_tokens ?? u.cacheRead ?? 0,
 		cache_creation: u.cache_creation || null,
-		reasoning_tokens: u.reasoning_tokens ?? u.reasoning ?? 0,
+		reasoning_tokens: reasoning,
 		server_tool_use: u.server_tool_use || null,
 		iterations: Array.isArray(u.iterations) ? u.iterations.length : undefined,
 		nativeCost: nativeCost === undefined || nativeCost === null ? null : nativeCost,

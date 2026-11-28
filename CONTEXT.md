@@ -336,11 +336,12 @@ from the one surface — the rendered table — where a reader had no disambigua
 **Priced model / unpriced model** (#140, narrowed #22):
 A model is **priced** when `isModelPriced` is true: a `MODEL_PRICING` entry resolves for it
 (built-in or user-merged), or one of `calculateClaudeCost`'s legacy hardcoded rate branches
-(`haiku`, `opus`) applies. The tests run in `calculateClaudeCost`'s own order, `deepseek`
+(`haiku`, `opus`) applies. A point release of a registry key the registry has no row for —
+`claude-fable-5-9`, `claude-opus-5-6` — is never priced: no entry and no legacy branch. The tests run in `calculateClaudeCost`'s own order, `deepseek`
 first, so an id carrying both words — `deepseek-opus` — is unpriced, matching the branch it
 actually reaches. Everything else is **unpriced** — its cost is a fallback figure,
 marked `?` in the per-model table and announced once per run on stderr. A **sibling guess** is
-NOT priced: a DeepSeek id that matches no registry key is costed by borrowing the nearest
+NOT priced: a DeepSeek id the registry resolves to no entry is costed by borrowing the nearest
 sibling's card, and that was called priced until #22 B, which suppressed the warning for
 exactly the models it exists for (a model newer than the registry). `describeFallbackPricing`
 names which fallback a given unpriced model took, so the warning and the legend never claim a
@@ -443,7 +444,7 @@ current branch's checkout (`Ctrl+B`), or all projects (`Ctrl+A`/`Tab`) — filte
 by an ambiguous `-s` starts at window `all`. `docs/spec-89-scoped-picker.md` is the contract.
 Each row's cost and `(Nt)` count come from the session's tag file through the same parse as the
 report (current generation, collapsed by id): every turn record, folded child lines included,
-summed over `c` — the self scope, without server-tool cost or ledger descendants. The picker
+summed over `c` — the self scope, without the session's own server-tool cost or ledger descendants. The picker
 locates the tag itself — current version, else the highest version number, no sibling-project
 lookup — so a moved session's tag reads `unknown` and the transcript's size here while the report prices it.
 A stale tag is priced from its own lines and marked `v<N>`.

@@ -70,3 +70,24 @@ describe("an archive is parsed once per process", () => {
 		assert.deepStrictEqual(second.map(e => e.child), [child(1), child(2), child(3)]);
 	});
 });
+
+describe("a ledger whose first line is not a record still rotates", () => {
+	it("a fragment first line archives the ledger on the next append", () => {
+		const file = fresh();
+		fs.writeFileSync(file, '{"schema":"wtft/spawn@1","ts":"2026-0\n' + line(1, daysAgo(1)));
+		appendSpawnRecord(rec(2, T), file);
+		assert.deepStrictEqual(archives(file), ["spawns.2026-11-28.jsonl"]);
+		assert.deepStrictEqual(children(file), [child(1), child(2)]);
+	});
+});
+
+describe("an unlistable ledger directory is an error, never a shorter tree", () => {
+	it("readSpawnLedger throws when the directory cannot be listed", { skip: process.getuid?.() === 0 }, () => {
+		const file = fresh();
+		fs.writeFileSync(file, line(1, daysAgo(1)));
+		fs.chmodSync(path.dirname(file), 0o300);
+		try {
+			assert.throws(() => readSpawnLedger(file), /cannot be listed/);
+		} finally { fs.chmodSync(path.dirname(file), 0o700); }
+	});
+});

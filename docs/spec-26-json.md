@@ -195,11 +195,12 @@ discovered. Model-tagged, precisely: the addition sits inside the loop body an
 untagged interaction never reaches, so it carries the same exclusion every other
 number here carries.
 
-It is attributed to the **`web`** category, which is where the chart puts it, so
+A turn's own server-tool cost is attributed to the **`web`** category, which is where the chart puts it, so
 the guarantee above still holds and a category row names the same category the
 bars do. **Not the same number** — the chart bins every interaction while these
 rows drop the untagged ones, and `categories[]` is session-wide where a bar is
-per-bin. Per model it goes to the model that made the request. It carries **no
+per-bin. Per model it goes to the turn's model. A folded `claude -p` child's fees are not in
+it: they ride in the spawning turn's `cost` (`docs/spec-559-560-561-cost-fixes.md` §2). It carries **no
 tokens**: server-side tool calls are billed per request, on a meter with no token
 counts on it (#73), so the five token fields are untouched and their exact
 equality is unaffected.

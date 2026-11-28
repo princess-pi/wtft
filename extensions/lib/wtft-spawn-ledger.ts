@@ -159,13 +159,16 @@ const ROTATE_AFTER_DAYS = 10;
 
 const DAY_MS = 86_400_000;
 
-/** `<base>.<YYYY-MM-DD>.jsonl` archives beside `file`, oldest first. Each is named for the day it
- *  was archived, so every record in it is older than its name. */
+/** `<base>.<YYYY-MM-DD>.jsonl` archives beside `file`, oldest first, each named for the day it
+ *  was archived. Throws when the directory exists but cannot be listed. */
 function ledgerArchives(file: string): { path: string; day: string }[] {
 	const dir = path.dirname(file);
 	const base = path.basename(file).replace(/\.jsonl$/, "");
 	let names: string[];
-	try { names = fs.readdirSync(dir); } catch { return []; }
+	try { names = fs.readdirSync(dir); } catch (e) {
+		if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
+		throw new Error(`spawn ledger directory cannot be listed (${dir}): ${(e as Error).message}`);
+	}
 	const out: { path: string; day: string }[] = [];
 	for (const name of names) {
 		const m = /^(\d{4}-\d{2}-\d{2})\.jsonl$/.exec(name.startsWith(base + ".") ? name.slice(base.length + 1) : "");
@@ -174,7 +177,7 @@ function ledgerArchives(file: string): { path: string; day: string }[] {
 	return out.sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** Archives `file` by rename once its first record is ROTATE_AFTER_DAYS older than `ts`, and
+/** Archives `file` once its first line is ROTATE_AFTER_DAYS older than `ts` or is not a record, and
  *  deletes archives past LEDGER_RETENTION_DAYS. The archive is linked exclusively, so two appenders racing to
  *  rotate never replace an archive; a write lands wholly in the archive or wholly in the new file. */
 function rotateLedger(file: string, ts: string): void {
@@ -191,13 +194,15 @@ function rotateLedger(file: string, ts: string): void {
 	} catch {}
 	let first = NaN;
 	try { first = Date.parse((JSON.parse(head) as Partial<SpawnRecord>).ts ?? ""); } catch {}
-	if (now - first > ROTATE_AFTER_DAYS * DAY_MS) {
+	if (head.trim() && (Number.isNaN(first) || now - first > ROTATE_AFTER_DAYS * DAY_MS)) {
 		const day = ts.slice(0, 10);
 		const archive = file.replace(/\.jsonl$/, "") + `.${day}.jsonl`;
 		try { fs.linkSync(file, archive); fs.unlinkSync(file); } catch {}
 	}
 	const cutoff = new Date(now - LEDGER_RETENTION_DAYS * DAY_MS).toISOString().slice(0, 10);
-	for (const a of ledgerArchives(file)) if (a.day < cutoff) try { fs.rmSync(a.path, { force: true }); } catch {}
+	let archives: { path: string; day: string }[] = [];
+	try { archives = ledgerArchives(file); } catch {}
+	for (const a of archives) if (a.day < cutoff) try { fs.rmSync(a.path, { force: true }); } catch {}
 }
 
 function appendLine(file: string, line: string): void {
@@ -248,7 +253,7 @@ function readLedgerText(file: string, limit: number = MAX_LEDGER_BYTES): string 
 			throw new Error(`spawn ledger is not a regular file (${file}) — a FIFO, device or directory here cannot be read as a ledger, and reading it could block the report forever`);
 		}
 		if (stat.size > limit) {
-			throw new Error(`spawn ledger is ${stat.size} bytes, over the ${MAX_LEDGER_BYTES}-byte limit with its archives (${file}) — prune it by deleting its oldest archive; reading part of it would drop edges without saying which`);
+			throw new Error(`spawn ledger and its archives are over the ${MAX_LEDGER_BYTES}-byte limit at ${file} — prune it, oldest archive first; reading part of it would drop edges without saying which`);
 		}
 		// Bounded by the size we just verified on this descriptor. A concurrent
 		// append lands past it and is simply not in this snapshot.
@@ -275,7 +280,9 @@ export function readSpawnLedger(file: string = spawnLedgerPath()): SpawnLedger {
 	const childrenOf = new Map<string, SpawnEdge[]>();
 	let malformedLines = 0;
 	let budget = MAX_LEDGER_BYTES;
-	for (const part of [...ledgerArchives(file).map(a => a.path), file]) {
+	const archives = ledgerArchives(file).map(a => a.path);
+	for (const cached of archiveCache.keys()) if (path.dirname(cached) === path.dirname(file) && !archives.includes(cached)) archiveCache.delete(cached);
+	for (const part of [...archives, file]) {
 		const parsed = readLedgerPart(part, budget, part !== file);
 		if (!parsed) continue;
 		budget -= parsed.bytes;

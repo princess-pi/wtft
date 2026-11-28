@@ -7,20 +7,21 @@ Vocabulary: `CONTEXT.md` (Spawn ledger, Daemon).
 ## 1. Spawn ledger
 
 - **Archive.** `appendSpawnRecord` reads the first line of the ledger before it appends. When that
-  record's `ts` is more than a few days older than the new record's, the ledger is linked to
+  record's `ts` is more than a few days older than the new record's, or the line is not a record
+  (a fragment, no `ts`), the ledger is linked to
   `spawns.<YYYY-MM-DD>.jsonl` (the new record's day) and unlinked, and the new record starts a new
   ledger. The link is exclusive: a second appender racing the first finds the archive already
   there and appends to whichever file the name holds. A write lands wholly in one file.
 - **Retention.** The same append deletes every archive named more than `LEDGER_RETENTION_DAYS`
-  (100) days before the new record. An archive holds only records older than its name, so every
-  record of the last 100 days is kept.
+  (100) days before the new record. No record in an archive is newer than the day it is named for, so
+  every record of the last 100 days is kept.
 - **Read.** `readSpawnLedger` reads the archives oldest first, then the ledger, as one ledger. The
   size limit covers all of them together; over it, the read is refused as before
-  (`docs/spec-116-spawn-ledger.md`). An archive's parse is kept for the life of the process and
-  reused while its size, mtime and inode are unchanged, so `--watch` and the Pi widget re-parse
-  only the ledger.
-- **Upgrade.** An existing single-file ledger is archived on the first append after the upgrade,
-  and its oldest archive goes 100 days later.
+  (`docs/spec-116-spawn-ledger.md`). An archive's parse is kept in the process and reused while its
+  size, mtime and inode are unchanged, and dropped once the archive is gone, so `--watch` and the
+  Pi widget re-parse only the ledger.
+- **Upgrade.** An existing single-file ledger is archived by the same rule, on the first append
+  after the upgrade once its first record is a few days old.
 
 Measured on this host: 100 days of spawns is about 18 MB; a cold read of the 14 MB ledger takes
 about 180 ms.
@@ -40,7 +41,8 @@ about 180 ms.
 ## 3. Surfaces
 
 - **Plain run, `--tokens`, `--json`:** a ledger archive that cannot be read fails the read the same
-  way the ledger does: `spawned.ledgerError`, never a shorter tree. A report that prints takes the
+  way the ledger does, and so does a ledger directory that cannot be listed: `spawned.ledgerError`,
+  never a shorter tree. A report that prints takes the
   reap log; a take that fails shows no warnings, and its lines stay on disk in `reap.log` or the
   renamed copy.
 - **`--watch`, Pi widget:** the ledger as above, through the same `readSpawnLedger`. Neither takes

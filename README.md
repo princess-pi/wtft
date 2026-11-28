@@ -290,7 +290,9 @@ and without it nothing is printed at all. `--help` prints the usage. There is no
 One append-only line in `$XDG_STATE_HOME/wtft/spawns.jsonl`
 (`~/.local/state/wtft/spawns.jsonl` by default), written with a single `write(2)`
 so concurrent spawners cannot interleave. Each text field is capped at 512 bytes
-and the whole line at 4 KiB, which is what keeps that one write one write.
+and the whole line at 4 KiB, which is what keeps that one write one write. The
+file is archived beside itself as `spawns.<YYYY-MM-DD>.jsonl` every week or two and
+archives past 100 days are deleted, so at least 100 days of edges are kept.
 Exit **2** is a bad call — a missing or unknown flag, a flag with no value (a
 bare `--label --json` is refused rather than recording the label `--json`), a
 malformed session id, an oversized field. Exit **3** is an
@@ -312,7 +314,7 @@ Three bounds are reported rather than hidden: the walk stops at **depth 5**,
 counted from this session's own edges at depth 1
 ([spec-230](./docs/spec-230-231-232-spawn-tree-gaps.md) §2 covers the sessions
 it walks from below that), with `spawned.depthCapped` counting the cuts; a
-ledger over **8 MiB** is refused outright rather than partly read; and a ledger it cannot read comes back as
+ledger over its size limit is refused outright rather than partly read; and a ledger it cannot read comes back as
 `spawned.ledgerError` rather than as an empty tree. `tree` covers *resolved* descendants, so it is a
 floor whenever anything went uncounted, under FIVE conditions: `unattributed`
 non-empty, `depthCapped` non-zero, `ledgerError` set, `malformedLedgerLines`

@@ -69,3 +69,37 @@ export function daemonStdio(file = daemonLogPath()): { stdio: StdioOptions; clos
 		return { stdio: "ignore", close: () => {} };
 	}
 }
+
+/** Days a reap warning stays in the `reap.<YYYY-MM-DD>.log` archives. */
+export const REAP_LOG_RETENTION_DAYS = 100;
+
+/** Takes the reap log by rename, so a daemon's later append starts a new one; returns its
+ *  warnings from the last hour, files its lines into daily archives, and deletes archives past
+ *  REAP_LOG_RETENTION_DAYS. */
+export function takeReapWarnings(nowMs: number = Date.now(), env: NodeJS.ProcessEnv = process.env): string[] {
+	const live = reapLogPath(env);
+	const dir = path.dirname(live);
+	const taken = `${live}.taking-${process.pid}`;
+	const recent: string[] = [];
+	const cutoff = new Date(nowMs - REAP_LOG_RETENTION_DAYS * 86_400_000).toISOString().slice(0, 10);
+	try { fs.renameSync(live, taken); } catch { /* nothing to take */ }
+	if (fs.existsSync(taken)) {
+		const byDay = new Map<string, string>();
+		for (const line of fs.readFileSync(taken, "utf8").split("\n")) {
+			if (!line.trim()) continue;
+			const ts = Date.parse(/^\[([^\]]+)\]/.exec(line)?.[1] ?? "");
+			if (!Number.isNaN(ts) && ts > nowMs - 3_600_000) recent.push(line);
+			const day = Number.isNaN(ts) ? new Date(nowMs).toISOString().slice(0, 10) : new Date(ts).toISOString().slice(0, 10);
+			if (day >= cutoff) byDay.set(day, (byDay.get(day) ?? "") + line + "\n");
+		}
+		for (const [day, text] of byDay) fs.appendFileSync(path.join(dir, `reap.${day}.log`), text, { mode: 0o600 });
+		fs.rmSync(taken, { force: true });
+	}
+	let names: string[] = [];
+	try { names = fs.readdirSync(dir); } catch {}
+	for (const name of names) {
+		const day = /^reap\.(\d{4}-\d{2}-\d{2})\.log$/.exec(name)?.[1];
+		if (day && day < cutoff) fs.rmSync(path.join(dir, name), { force: true });
+	}
+	return recent;
+}

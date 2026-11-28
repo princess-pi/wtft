@@ -147,6 +147,65 @@ export function serializeSpawnRecord(record: SpawnRecord): string {
 export function appendSpawnRecord(record: SpawnRecord, file: string = spawnLedgerPath()): void {
 	const line = serializeSpawnRecord(record) + "\n";
 	fs.mkdirSync(path.dirname(file), { recursive: true });
+	rotateLedger(file, record.ts);
+	appendLine(file, line);
+}
+
+/** Days of spawn records the ledger keeps at least, counted back from the record being appended. */
+export const LEDGER_RETENTION_DAYS = 100;
+
+/** Days of records the live file holds before it is archived. */
+const ROTATE_AFTER_DAYS = 10;
+
+const DAY_MS = 86_400_000;
+
+/** `<base>.<YYYY-MM-DD>.jsonl` archives beside `file`, oldest first, each named for the day it
+ *  was archived. Throws when the directory exists but cannot be listed. */
+function ledgerArchives(file: string): { path: string; day: string }[] {
+	const dir = path.dirname(file);
+	const base = path.basename(file).replace(/\.jsonl$/, "");
+	let names: string[];
+	try { names = fs.readdirSync(dir); } catch (e) {
+		if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
+		throw new Error(`spawn ledger directory cannot be listed (${dir}): ${(e as Error).message}`);
+	}
+	const out: { path: string; day: string }[] = [];
+	for (const name of names) {
+		const m = /^(\d{4}-\d{2}-\d{2})\.jsonl$/.exec(name.startsWith(base + ".") ? name.slice(base.length + 1) : "");
+		if (m) out.push({ path: path.join(dir, name), day: m[1] });
+	}
+	return out.sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** Archives `file` once its first line is ROTATE_AFTER_DAYS older than `ts` or is not a record, and
+ *  deletes archives past LEDGER_RETENTION_DAYS. The archive is linked exclusively, so two appenders racing to
+ *  rotate never replace an archive; a write lands wholly in the archive or wholly in the new file. */
+function rotateLedger(file: string, ts: string): void {
+	const now = Date.parse(ts);
+	let head = "";
+	try {
+		const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+		try {
+			if (fs.fstatSync(fd).isFile()) {
+				const buf = Buffer.alloc(MAX_RECORD_BYTES);
+				head = buf.subarray(0, fs.readSync(fd, buf, 0, buf.length, 0)).toString("utf8").split("\n")[0];
+			}
+		} finally { fs.closeSync(fd); }
+	} catch {}
+	let first = NaN;
+	try { first = Date.parse((JSON.parse(head) as Partial<SpawnRecord>).ts ?? ""); } catch {}
+	if (head.trim() && (Number.isNaN(first) || now - first > ROTATE_AFTER_DAYS * DAY_MS)) {
+		const day = ts.slice(0, 10);
+		const archive = file.replace(/\.jsonl$/, "") + `.${day}.jsonl`;
+		try { fs.linkSync(file, archive); fs.unlinkSync(file); } catch {}
+	}
+	const cutoff = new Date(now - LEDGER_RETENTION_DAYS * DAY_MS).toISOString().slice(0, 10);
+	let archives: { path: string; day: string }[] = [];
+	try { archives = ledgerArchives(file); } catch {}
+	for (const a of archives) if (a.day < cutoff) try { fs.rmSync(a.path, { force: true }); } catch {}
+}
+
+function appendLine(file: string, line: string): void {
 	const buf = Buffer.from(line, "utf8");
 	// O_NONBLOCK: `openSync(file, "a")` on a FIFO blocks until a reader shows
 	// up. With O_NONBLOCK the open returns and the fstat below refuses it.
@@ -169,16 +228,15 @@ export function appendSpawnRecord(record: SpawnRecord, file: string = spawnLedge
 /**
  * Refuse to read a ledger larger than this.
  * NOT a window: the reader takes the whole file or none of it. Refusing is
- * both simpler and stricter — a refusal cannot omit an edge silently, and it
- * comes back as `ledgerError` with a remedy in it. */
-export const MAX_LEDGER_BYTES = 8 * 1024 * 1024;
+ * both simpler and stricter — a refusal cannot omit an edge silently. */
+export const MAX_LEDGER_BYTES = 64 * 1024 * 1024;
 
 /** Read the whole ledger, or refuse — never part of it.
  *  Open first, then ask the descriptor — not `statSync` then `readFileSync`:
  *   - TOCTOU: a ledger growing between the two is read IN FULL however large
  *     it got, so the advertised refusal would not hold.
  *   - A FIFO at the ledger path blocks forever on `readFileSync`. */
-function readLedgerText(file: string): string | null {
+function readLedgerText(file: string, limit: number = MAX_LEDGER_BYTES): { text: string; bytes: number } | null {
 	let fd: number;
 	try {
 		fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
@@ -193,8 +251,8 @@ function readLedgerText(file: string): string | null {
 		if (!stat.isFile()) {
 			throw new Error(`spawn ledger is not a regular file (${file}) — a FIFO, device or directory here cannot be read as a ledger, and reading it could block the report forever`);
 		}
-		if (stat.size > MAX_LEDGER_BYTES) {
-			throw new Error(`spawn ledger is ${stat.size} bytes, over the ${MAX_LEDGER_BYTES}-byte limit (${file}) — prune it; reading part of it would drop edges without saying which`);
+		if (stat.size > limit) {
+			throw new Error(`spawn ledger and its archives are over the ${MAX_LEDGER_BYTES}-byte limit at ${file} — reading part of it would drop edges without saying which`);
 		}
 		// Bounded by the size we just verified on this descriptor. A concurrent
 		// append lands past it and is simply not in this snapshot.
@@ -205,7 +263,7 @@ function readLedgerText(file: string): string | null {
 			if (n === 0) break;   // truncated under us; the snapshot is what we got
 			read += n;
 		}
-		return buf.subarray(0, read).toString("utf8");
+		return { text: buf.subarray(0, read).toString("utf8"), bytes: read };
 	} finally {
 		fs.closeSync(fd);
 	}
@@ -217,23 +275,61 @@ function readLedgerText(file: string): string | null {
  * shaped is skipped AND COUNTED. (A blank line is skipped and NOT counted — it
  * is whitespace, not a failed record.)
  */
+/** Reads the archives and the ledger as one ledger, keeping only records less than
+ *  LEDGER_RETENTION_DAYS older than its newest record. */
 export function readSpawnLedger(file: string = spawnLedgerPath()): SpawnLedger {
-	const childrenOf = new Map<string, SpawnEdge[]>();
-	let malformedLines = 0;
+	for (let attempt = 0; ; attempt++) {
+		const edges: SpawnEdge[] = [];
+		let malformedLines = 0;
+		let budget = MAX_LEDGER_BYTES;
+		const archives = ledgerArchives(file).map(a => a.path);
+		for (const cached of archiveCache.keys()) if (path.dirname(cached) === path.dirname(file) && !archives.includes(cached)) archiveCache.delete(cached);
+		const archiveInodes = new Set(archives.map(a => fs.statSync(a, { throwIfNoEntry: false })?.ino));
+		const liveIno = fs.statSync(file, { throwIfNoEntry: false })?.ino;
+		const parts = liveIno !== undefined && archiveInodes.has(liveIno) ? archives : [...archives, file];
+		for (const part of parts) {
+			const parsed = readLedgerPart(part, budget, part !== file);
+			if (!parsed) continue;
+			budget -= parsed.bytes;
+			malformedLines += parsed.malformedLines;
+			for (const edge of parsed.edges) edges.push(edge);
+		}
+		const rotated = ledgerArchives(file).map(a => a.path).join("\n") !== archives.join("\n");
+		if (rotated && attempt === 0) continue;
+		const newest = edges.reduce((max, e) => Math.max(max, Date.parse(e.ts) || 0), 0);
+		const childrenOf = new Map<string, SpawnEdge[]>();
+		for (const edge of edges) {
+			if (newest - Date.parse(edge.ts) > LEDGER_RETENTION_DAYS * DAY_MS) continue;
+			const list = childrenOf.get(edge.parent);
+			if (list) list.push(edge); else childrenOf.set(edge.parent, [edge]);
+		}
+		return { childrenOf, malformedLines };
+	}
+}
 
-	const read = readLedgerText(file);
-	if (read === null) return { childrenOf, malformedLines };
+interface LedgerPart { stamp: string; bytes: number; edges: SpawnEdge[]; malformedLines: number }
 
-	const lines = read.split("\n");
+const archiveCache = new Map<string, LedgerPart>();
 
-	for (let i = 0; i < lines.length; i++) {
-		const raw = lines[i].trim();
+function readLedgerPart(file: string, budget: number, archive: boolean): LedgerPart | null {
+	if (archive) {
+		const st = fs.statSync(file, { throwIfNoEntry: false });
+		const hit = st && archiveCache.get(file);
+		if (st && hit && hit.stamp === `${st.size}:${st.mtimeMs}:${st.ino}` && hit.bytes <= budget) return hit;
+	}
+	const st = archive ? fs.statSync(file, { throwIfNoEntry: false }) : undefined;
+	const read = readLedgerText(file, budget);
+	if (read === null) return null;
+	const text = read.text;
+	const part: LedgerPart = { stamp: st ? `${st.size}:${st.mtimeMs}:${st.ino}` : "", bytes: read.bytes, edges: [], malformedLines: 0 };
+	for (const line of text.split("\n")) {
+		const raw = line.trim();
 		if (!raw) continue;
 		let parsed: unknown;
 		try {
 			parsed = JSON.parse(raw);
 		} catch {
-			malformedLines++;
+			part.malformedLines++;
 			continue;
 		}
 		const r = parsed as Partial<SpawnRecord>;
@@ -242,7 +338,7 @@ export function readSpawnLedger(file: string = spawnLedgerPath()): SpawnLedger {
 			|| !isSessionId(r.child)
 			|| typeof r.ts !== "string" || !r.ts
 			|| typeof r.mechanism !== "string" || !r.mechanism) {
-			malformedLines++;
+			part.malformedLines++;
 			continue;
 		}
 		// A session file's basename and its id are both accepted by the writer;
@@ -257,12 +353,10 @@ export function readSpawnLedger(file: string = spawnLedgerPath()): SpawnLedger {
 		if (typeof r.cwd === "string") edge.cwd = r.cwd;
 		if (typeof r.label === "string") edge.label = r.label;
 		if (typeof r.model === "string") edge.model = r.model;
-
-		const list = childrenOf.get(edge.parent);
-		if (list) list.push(edge); else childrenOf.set(edge.parent, [edge]);
+		part.edges.push(edge);
 	}
-
-	return { childrenOf, malformedLines };
+	if (archive && st) archiveCache.set(file, part);
+	return part;
 }
 
 // ---

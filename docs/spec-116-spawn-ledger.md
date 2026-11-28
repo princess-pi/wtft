@@ -38,7 +38,7 @@ afterwards, when it is impossible.
 ## The ledger
 
 **Path:** `$XDG_STATE_HOME/wtft/spawns.jsonl`, defaulting to `~/.local/state/wtft/spawns.jsonl`.
-Append-only. One JSON object per line. No rewriting, no compaction, no deletion by wtft.
+Append-only. One JSON object per line. No line is ever rewritten. Retention: `docs/spec-558-569-log-retention.md`.
 
 ```json
 {"schema":"wtft/spawn@1","ts":"2026-09-16T05:00:00Z","parent":"<uuid>","child":"<uuid>","mechanism":"pr-review","cwd":"/tmp/pr-review-abc","label":"correctness","model":"opus"}
@@ -116,8 +116,9 @@ reported, so a broken writer is visible rather than quietly losing money. A blan
 and not counted: it is whitespace, not a failed record. **The reader enforces none of the writer's
 size caps**; those guard the append, not the file.
 
-**The whole file is read, or none of it is.** A ledger over 8 MiB — roughly 40,000 spawns — is
-**refused**, and the refusal comes back as `ledgerError` with "prune it" in the message. An earlier
+**The whole ledger is read, or none of it is**, less the records past its retention
+(`docs/spec-558-569-log-retention.md` §1). A ledger over its size limit is
+**refused**, and the refusal comes back as `ledgerError`. An earlier
 version read the last 8 MiB instead and reported the truncation, which cost a boolean on every
 surface, an extra floor condition to explain, a boundary line dropped on every truncated read, and
 a silent gap for any reader who ignored the flag. Refusing is simpler *and* stricter: a refusal
@@ -531,8 +532,7 @@ is full and the remedy is a disk with space on it.
 oversized ledger and reported the truncation. That cost a boolean on `SpawnLedger`, another on
 `SpawnTree`, a fourth floor condition in four documents, an extra render branch, a boundary line
 dropped on every truncated read, and a silent gap for any reader who ignored the flag. Now the
-reader takes the whole file or refuses it, and the refusal arrives as `ledgerError` with "prune it"
-in the message.
+reader takes the whole ledger or refuses it, and the refusal arrives as `ledgerError`.
 
 **Simpler *and* stricter**, which is why this one is not a trade: a refusal cannot omit an edge
 without saying so, and a window always could.

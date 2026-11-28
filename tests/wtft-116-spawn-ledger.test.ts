@@ -530,8 +530,8 @@ const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}
 
 	let threw = "";
 	try { readSpawnLedger(led); } catch (err) { threw = err instanceof Error ? err.message : String(err); }
-	check(/over the \d+-byte limit/.test(threw) && /prune it/.test(threw),
-		`C31 an oversized ledger is refused, with the remedy in the message (got ${threw.slice(0, 90) || "no throw"})`);
+	check(/over the \d+-byte limit/.test(threw),
+		`C31 an oversized ledger is refused, naming the limit (got ${threw.slice(0, 90) || "no throw"})`);
 
 	const tree = computeSpawnTree(PARENT, { ledgerPath: led });
 	check(tree.ledgerError !== null && tree.descendants === 0,

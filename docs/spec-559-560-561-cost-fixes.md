@@ -33,7 +33,7 @@ No model id recorded on this host is a point release; `claude-fable-5-2` moves f
 
 ## 2. A folded child's server-tool fees reach the parent's total
 
-A `claude -p` child folded into a parent turn adds its web-search and web-fetch fees to the
+A `claude -p` child folded into a parent turn adds its server-tool fees to the
 fold share's `costUsd`, so they reach the parent's total once and land in the spawning turn's
 category, not the `web` row. A child also reached through the ledger is still counted once.
 

@@ -2,9 +2,7 @@
  * @description Where Pi keeps its session logs.
  *
  * Layout: ~/.pi/agent/sessions/<--slug-->/<timestamp>_<uuid>.jsonl, where the
- * directory name is the cwd slug wrapped in `--`. The single-directory scopes
- * compare exactly after unwrapping; `"worktrees"` and the unscoped default
- * match by containment.
+ * directory name is the cwd slug wrapped in `--`.
  *
  * The union arm is wired in but mostly inert today: Pi records `cwd` once, on
  * its session_start entry, so a tail scan finds a DIFFERENT cwd than the one
@@ -12,8 +10,6 @@
  * directories after that entry. Pi's directory slug already encodes the start
  * cwd. The day Pi records per-entry cwd, this arm starts catching an
  * in-session move with no code change.
- *
- * Slug matching accepts either encoding under containment matching.
  */
 
 import * as fs from "node:fs";
@@ -79,9 +75,24 @@ function upsertCandidate(into: Map<string, SessionCandidate>, candidate: Session
 	if (!existing || candidate.timestamp > existing.timestamp) into.set(id, candidate);
 }
 
+const stripPiWrap = (s: string): string => s.replace(/^--/, "").replace(/--$/, "");
+
+/** True for a Pi folder named for one of `dirs`, or, with `inTree`, for a directory under one of
+ *  their `.claude/worktrees/` (a checkout git no longer lists, or a target that is not a repo). */
+function piFolderMatcher(dirs: string[], inTree: boolean): (slug: string) => boolean {
+	const exact = new Set(dirs.flatMap(dir => cwdSlugVariants(dir).map(v => v.replace(/^-/, ""))));
+	const prefixes = inTree
+		? dirs.flatMap(dir => cwdSlugVariants(path.join(dir, ".claude", "worktrees")).map(v => v.replace(/^-/, "") + "-"))
+		: [];
+	return slug => {
+		const bare = stripPiWrap(slug);
+		return exact.has(bare) || prefixes.some(p => bare.startsWith(p));
+	};
+}
+
 /** Legacy default for every caller omitting `scopeOpts` (see `discover` in `../types.ts`). */
 function discoverLegacy(root: string, target: string | null): SessionCandidate[] {
-	const targetSlugs = target ? cwdSlugVariants(target) : null;
+	const matches = target ? piFolderMatcher([target], true) : null;
 
 	let projectDirs: string[];
 	try {
@@ -95,8 +106,7 @@ function discoverLegacy(root: string, target: string | null): SessionCandidate[]
 	const bySessionId = new Map<string, SessionCandidate>();
 
 	for (const slug of projectDirs) {
-		const physicalMatch =
-			targetSlugs === null || targetSlugs.some(variant => slug.includes(variant));
+		const physicalMatch = matches === null || matches(slug);
 		const files: string[] = [];
 		collect(path.join(root, slug), files);
 
@@ -153,21 +163,10 @@ function discoverScoped(root: string, target: string, opts: DiscoverScopeOptions
 	}
 
 	const targetSet = new Set(targetDirs);
-	const targetSlugs = new Set<string>();
-	for (const dir of targetDirs) for (const variant of cwdSlugVariants(dir)) targetSlugs.add(variant);
-
-	// "worktree"/"branch": exact match after unwrapping. Containment only for
-	// "worktrees", where one target slug must also match a sibling in-tree
-	// worktree's slug. Exact means normalize both sides — `cwdSlugVariants`
-	// already carries a leading dash from `/`, so reconstructing `"--" +
-	// variant + "--"` would build three leading dashes. Strip the wrap the
-	// same way `buildDisplayPath` does.
-	const stripPiWrap = (s: string): string => s.replace(/^--/, "").replace(/--$/, "");
-	const matchesTarget = (slug: string, variant: string): boolean =>
-		scope === "worktrees" ? slug.includes(variant) : stripPiWrap(slug) === variant.replace(/^-/, "");
+	const matches = piFolderMatcher(targetDirs, useUnionArm);
 
 	for (const slug of projectDirs) {
-		const physicalMatch = [...targetSlugs].some(variant => matchesTarget(slug, variant));
+		const physicalMatch = matches(slug);
 
 		// Non-matching slug under "worktree"/"branch" cannot contribute — the
 		// union arm never runs for those scopes.

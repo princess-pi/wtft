@@ -191,18 +191,12 @@ interface CacheSchema {
   stats: Record<string, { tpm: number; lastActiveAge: number }>;
 }
 
-function parseIntervalToMs(val: string): number {
+/** A tick in ms from `250ms`, `2s` or bare seconds, else 1000. */
+export function parseIntervalToMs(val: string): number {
   const clean = val.trim().toLowerCase();
-  if (clean.endsWith("ms")) {
-    const num = parseFloat(clean.slice(0, -2));
-    return isNaN(num) ? 1000 : num;
-  }
-  if (clean.endsWith("s")) {
-    const num = parseFloat(clean.slice(0, -1));
-    return isNaN(num) ? 1000 : num * 1000;
-  }
-  const num = parseFloat(clean);
-  return isNaN(num) ? 1000 : num * 1000;
+  const ms = clean.endsWith("ms") ? parseFloat(clean.slice(0, -2))
+    : parseFloat(clean.endsWith("s") ? clean.slice(0, -1) : clean) * 1000;
+  return ms > 0 && ms <= 2 ** 31 - 1 ? ms : 1000;
 }
 
 export function getHostingSessionTpm(hostingSessionId: string, activeFiles: FileInfo[]): Record<string, number> {

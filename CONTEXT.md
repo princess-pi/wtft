@@ -435,7 +435,8 @@ the widget's (see **Pager**), and exits 2 on a call it cannot read (`docs/spec-9
 _Avoid_: Standalone mode, binary (the binary is `bin/wtft.mjs`; "CLI" names the usage mode)
 
 **Session picker** (#89):
-The interactive list the CLI shows when more than one session could be meant. It lists the
+The interactive list the CLI shows when the session is not settled: no `-s` and not exactly one
+session in the default scope, or a `-s` substring matching several. It lists the
 sessions in one **scope** — this worktree (default), all worktrees of the repo (`Ctrl+W`), the
 current branch's checkout (`Ctrl+B`), or all projects (`Ctrl+A`/`Tab`) — filtered to one
 **time window**, the age limit `Ctrl+T` cycles through (20m, 1h, 1d, 1w, all). A picker opened
@@ -444,7 +445,7 @@ Each row's cost and `(Nt)` count come from the session's tag file through the sa
 report (current generation, collapsed by id): every turn record, folded child lines included,
 summed over `c` — the self scope, without server-tool cost or ledger descendants. The picker
 locates the tag itself — current version, else the highest version number, no sibling-project
-lookup — so a moved session's tag reads `unknown` and `N lines` here while the report prices it.
+lookup — so a moved session's tag reads `unknown` and the transcript's size here while the report prices it.
 A stale tag is priced from its own lines and marked `v<N>`.
 _Avoid_: menu
 
@@ -455,7 +456,7 @@ Human prose goes to stderr, and every sentence that would otherwise have been on
 repeated in the object's `notices[]`, where `code` is the contract and `text` is disposable.
 With an interactive terminal it still shows the scoped session picker (#89) whenever the
 choice is ambiguous, drawn to stderr so stdout stays one clean object; with no interactive terminal it selects only
-when `-s` matches exactly one session and otherwise exits 10, even with no `-s` and one
+a `-s` regular file, a pending absolute `.jsonl`, or a `-s` substring matching exactly one session, and otherwise exits 10, even with no `-s` and one
 session in view — see `docs/spec-26-json.md` Amendment 3. Its
 aggregate numbers come from `computeSessionSummary` (`extensions/lib/wtft-renderer.ts`),
 the same aggregation the `--tokens` table formats, so those two cannot report different

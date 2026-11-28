@@ -38,8 +38,8 @@ means for your harness — Claude Code falls back to `process.cwd()`, Pi treats 
 filter". Both are policies, and both live inside their own discovery module.
 
 `scopeOpts` is the scoped-picker seam (#89). **Omitted** means the PRE-#89 default —
-whatever `discover` already did with just `targetCwd` — and every harness must keep that
-behaviour exactly, since `discoverSessions()`'s own callers (tests, and any other tool
+whatever `discover` does with just `targetCwd` — and every harness keeps that
+behaviour, since `discoverSessions()`'s own callers (tests, and any other tool
 consuming this module) still get it that way. When it IS supplied, `scopeOpts.scope` is
 one of `"worktree"` (folder match on `targetCwd` alone, no union arm), `"worktrees"`
 (fan-out + the union arm, bounded by `scopeOpts.windowMs`), `"all"` (ignore `targetCwd`
@@ -56,12 +56,12 @@ case — see `docs/spec-89-scoped-picker.md`'s note on this — so a caller of T
 directly (not through the picker) gets the right candidates either way, but only the
 picker itself also gets a label that matches them.
 
-Both built-in harnesses split into a `discoverLegacy` function (unchanged from before #89)
+Both built-in harnesses split into a `discoverLegacy` function (the default for callers that pass no `scopeOpts`)
 plus a new `discoverScoped` function, selected by whether `scopeOpts` was passed — but they
-are NOT otherwise identical: Pi's legacy default never fans out across worktrees (see the
-`null`-target bullet below), Pi compares exactly after unwrapping for the single-directory
-scopes and by *containment* (`slug.includes(variant)`) for `"worktrees"`, where Claude Code
-always uses exact Set membership, and only Claude Code's directory walk calls
+are NOT otherwise identical: Pi's legacy default with a `null` target lists every Pi session
+(see the `null`-target bullet below), Pi's targeted legacy default does not fan out, Pi compares
+exactly after unwrapping, and for `"worktrees"` and a targeted legacy call also accepts a directory
+under a target's `.claude/worktrees/`, and only Claude Code's directory walk calls
 `countDirRead()` (`session-cwd.ts`'s `getDirWalkCount()` counts Claude Code's tree walk
 only — Pi's `collect()` does not call it). A harness with no interest in the new scopes
 should still honour `scope: "worktree"`: every bare picker launch passes
@@ -90,7 +90,9 @@ directory slug is a parent of their cwd.
 
 The union has grown two more arms (#144/#145), each a shared helper you should reach for
 rather than re-derive. Every one is **additive** — that is the invariant the whole rule is
-measured against, and the reason none of them may be written as a replacement.
+measured against, and the reason none of them may be written as a replacement. The base folder
+match is not an arm: Pi's was narrowed to an exact name (plus folders under the target's
+`.claude/worktrees/`), so a Pi session started in a subdirectory of the target is not listed.
 
 > **A third arm (#164) existed and was deleted by #89.** It matched a session whose last cwd
 > had been *deleted* against every directory its transcript had ever recorded, which meant a
@@ -109,8 +111,8 @@ measured against, and the reason none of them may be written as a replacement.
   equals the encoded cwd outright — write your own membership test with `cwdSlugVariants`
   directly when your harness's naming isn't exact equality (neither built-in calls
   `slugMatchesCwd` itself: Claude Code builds a `Set` of variants and checks membership,
-  Pi unwraps its `--<slug>--` directory name and compares exactly for the single-directory
-  scopes, and checks *containment* — `slug.includes(variant)` — under `"worktrees"`). If you need a single canonical string for
+  Pi unwraps its `--<slug>--` directory name and compares exactly, under `"worktrees"` and a targeted
+  legacy call also accepting a directory under the target's `.claude/worktrees/`). If you need a single canonical string for
   *display*, that is `cwdToSlug()`. Pinning one encoding for matching trades a known
   silent miss for an unknown one.
 - **"Here" may mean a whole repo.** `fanOutCwd(target)` returns every checkout of the

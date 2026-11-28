@@ -686,9 +686,6 @@ export function resolveMovedSession(sessionPath: string): string | null {
 	return null;
 }
 
-/** Daemon self-exit: 24h of no new data. Polite to ps aux browsers. */
-export const IDLE_EXIT_MS = 24 * 60 * 60 * 1000;
-
 /** docs/spec-daemon-health.md: the one answer to "is this session's daemon alive". */
 export function health(sessionPath: string, now: number, opts: HealthOptions = {}): DaemonStatus {
 	const tagPath = opts.tagPath ?? getTagPath(sessionPath);

@@ -28,9 +28,6 @@ has no row for (`isPointRelease`). It resolves to nothing, no legacy `opus`/`hai
 it, and it is **unpriced**: `claude-fable-5-9`, `claude-opus-5-6` and `claude-opus-4-10` show `?`
 at the default rates.
 
-No model id recorded on this host is a point release; `claude-fable-5-2` moves from the
-`claude-fable-5` card to its own.
-
 ## 2. A folded child's server-tool fees reach the parent's total
 
 A `claude -p` child folded into a parent turn adds its server-tool fees to the

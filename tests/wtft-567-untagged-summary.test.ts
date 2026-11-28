@@ -24,4 +24,11 @@ describe("an untagged session's picker summary", () => {
 	it("is null for a transcript that is gone", () => {
 		assert.strictEqual(getSessionSummary(path.join(tmp, "gone.jsonl")).rawBytes, null);
 	});
+	it("is null, not a throw, when stat itself fails", () => {
+		const file = path.join(tmp, "plain");
+		fs.writeFileSync(file, "");
+		const through = path.join(file, "s.jsonl");
+		assert.throws(() => fs.statSync(through, { throwIfNoEntry: false }), "precondition: stat fails with ENOTDIR");
+		assert.strictEqual(getSessionSummary(through).rawBytes, null);
+	});
 });

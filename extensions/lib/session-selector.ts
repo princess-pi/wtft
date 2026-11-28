@@ -152,7 +152,8 @@ export function getSessionSummary(sessionPath: string): SessionSummary {
 	}
 
 	// Tier 3: no tag file — the transcript's size, from stat alone
-	const rawBytes = fs.statSync(sessionPath, { throwIfNoEntry: false })?.size ?? null;
+	let rawBytes: number | null = null;
+	try { rawBytes = fs.statSync(sessionPath).size; } catch {}
 	return { turns: 0, cost: 0, tagVersion: null, rawBytes };
 }
 

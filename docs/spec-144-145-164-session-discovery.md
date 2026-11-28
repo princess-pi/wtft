@@ -539,9 +539,11 @@ with `bun run build` before running the suites, since they import the bundle, an
 `bin/install-wtft` before trusting `~/bin`.
 
 The union invariant is the thing to re-check on any later edit: **no arm of this rule may ever be
-turned into a replacement** — with two exceptions: Amendment 1, where an arm was deleted outright
-after it was shown to add nothing, and the no-git fallback prefix of step 3, narrowed to in-tree
-worktrees so it stops listing sibling repos.
+turned into a replacement** — with three exceptions: Amendment 1, where an arm was deleted outright
+after it was shown to add nothing; the no-git fallback prefix of step 3, narrowed to in-tree
+worktrees so it stops listing sibling repos; and Pi's folder match, narrowed from containment to an
+exact name plus folders under the target's `.claude/worktrees/`, so it stops listing sibling repos
+and subdirectories of the target.
 
 **`bun run typecheck` is not a gate this branch can meet, and the reason is not this branch.**
 An earlier draft of this section demanded a clean typecheck. `tsc --noEmit` is red at the branch

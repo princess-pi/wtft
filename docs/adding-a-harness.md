@@ -90,7 +90,9 @@ directory slug is a parent of their cwd.
 
 The union has grown two more arms (#144/#145), each a shared helper you should reach for
 rather than re-derive. Every one is **additive** — that is the invariant the whole rule is
-measured against, and the reason none of them may be written as a replacement.
+measured against, and the reason none of them may be written as a replacement. The base folder
+match is not an arm: Pi's was narrowed to an exact name (plus folders under the target's
+`.claude/worktrees/`), so a Pi session started in a subdirectory of the target is not listed.
 
 > **A third arm (#164) existed and was deleted by #89.** It matched a session whose last cwd
 > had been *deleted* against every directory its transcript had ever recorded, which meant a

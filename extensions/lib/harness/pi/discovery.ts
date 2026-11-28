@@ -2,8 +2,7 @@
  * @description Where Pi keeps its session logs.
  *
  * Layout: ~/.pi/agent/sessions/<--slug-->/<timestamp>_<uuid>.jsonl, where the
- * directory name is the cwd slug wrapped in `--`. Every scope compares exactly
- * after unwrapping.
+ * directory name is the cwd slug wrapped in `--`.
  *
  * The union arm is wired in but mostly inert today: Pi records `cwd` once, on
  * its session_start entry, so a tail scan finds a DIFFERENT cwd than the one

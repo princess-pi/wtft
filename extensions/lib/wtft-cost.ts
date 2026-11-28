@@ -116,9 +116,6 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
 	// Claude — list rates per MTok. cacheWrite is the 5-min-TTL rate
 	// (1.25x input); the 1h-TTL rate is derived as 2x input by the cw1h
 	// handling in calculateClaudeCost.
-	// New top-tier names
-	// (fable, mythos) MUST be here — they match no legacy fallback branch and
-	// would otherwise silently price at Sonnet-tier defaults, ~3.3x under.
 	"claude-fable-5-2":  { input: 8.00, output: 40.00, cacheRead: 0.20, cacheWrite: 10.00 },
 	"claude-mythos-5-2": { input: 8.00, output: 40.00, cacheRead: 0.20, cacheWrite: 10.00 },
 	"claude-fable-5-1":  { input: 10.00, output: 50.00, cacheRead: 0.25, cacheWrite: 12.50 },

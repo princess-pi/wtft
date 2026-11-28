@@ -191,7 +191,6 @@ interface CacheSchema {
   stats: Record<string, { tpm: number; lastActiveAge: number }>;
 }
 
-/** A tick in ms from `250ms`, `2s` or bare seconds, else 1000. */
 export function parseIntervalToMs(val: string): number {
   const clean = val.trim().toLowerCase();
   const ms = clean.endsWith("ms") ? parseFloat(clean.slice(0, -2))

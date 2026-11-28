@@ -16,7 +16,8 @@ Vocabulary: `CONTEXT.md` (Spawn ledger, Daemon).
   (100) days before the new record. No record in an archive is newer than the day it is named for, so
   every record of the last 100 days is kept.
 - **Read.** `readSpawnLedger` reads the archives oldest first, then the ledger, as one ledger,
-  and skips every record more than `LEDGER_RETENTION_DAYS` older than its newest record, so a
+  and skips every record more than `LEDGER_RETENTION_DAYS` older than its newest record (or than the
+  clock, when the newest record is dated after it), so a
   record the prune has not yet reached is not read either. A rotation that lands during the read
   is caught by listing the archives again, and the read runs once more; a ledger that is also an
   archive (between the link and the unlink) is read once. A session whose spawns are all past the
@@ -25,6 +26,11 @@ Vocabulary: `CONTEXT.md` (Spawn ledger, Daemon).
   (`docs/spec-116-spawn-ledger.md`). An archive's parse is kept in the process and reused while its
   size, mtime and inode are unchanged, and dropped once the archive is gone, so `--watch` and the
   Pi widget re-parse only the ledger.
+- **Size.** The limit counts the bytes read, before the age filter, so it covers up to
+  `LEDGER_RETENTION_DAYS` + `ROTATE_AFTER_DAYS` days of records, plus the older records of the
+  upgrade archive until that archive is pruned. `MAX_LEDGER_BYTES` holds that span at the peak
+  day of non-test records measured on the development host: the script and its per-day capture are
+  in `research/583-ledger-rate/`.
 - **Upgrade.** An existing single-file ledger is archived by the same rule, on the first append
   after the upgrade once its first record is `ROTATE_AFTER_DAYS` old.
 
@@ -56,6 +62,6 @@ Vocabulary: `CONTEXT.md` (Spawn ledger, Daemon).
 ## 4. Tests
 
 - `tests/wtft-558-ledger-retention.test.ts`: the Closer (a 200-day record is not read after the next append), prune past 100 days, in-place
-  append, a read past the old 8 MiB limit, the archive parse cache.
+  append, a read past the old 8 MiB limit, the archive parse cache, a record dated after the clock.
 - `tests/wtft-569-reap-log.test.ts`: last hour only, shown once, 100-day retention, a line appended
   after the take survives.

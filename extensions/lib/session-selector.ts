@@ -40,8 +40,7 @@ export type { SessionCandidate } from "./harness/types.ts";
  * Discover session logs across every enabled harness, newest first.
  * Layout knowledge lives in harness/<id>/discovery.ts; this function only fans
  * out across harnesses and merges. Each harness applies the union rule
- * internally, and the union is strictly additive: no arm may ever become a
- * replacement.
+ * internally.
  * @param cwdOverride - Directory to scope to. Missing means process.cwd(),
  *   except on Pi's unscoped default, where it means no filter.
  */

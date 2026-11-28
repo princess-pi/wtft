@@ -1,0 +1,53 @@
+# Spec 558, 569 — the spawn ledger and the reap log keep at least 100 days
+
+Module: `extensions/lib/wtft-spawn-ledger.ts` · Seam: `appendSpawnRecord`, tested in `tests/wtft-558-ledger-retention.test.ts`
+
+Vocabulary: `CONTEXT.md` (Spawn ledger, Daemon).
+
+## 1. Spawn ledger
+
+- **Archive.** `appendSpawnRecord` reads the first line of the ledger before it appends. When that
+  record's `ts` is more than a few days older than the new record's, the ledger is linked to
+  `spawns.<YYYY-MM-DD>.jsonl` (the new record's day) and unlinked, and the new record starts a new
+  ledger. The link is exclusive: a second appender racing the first finds the archive already
+  there and appends to whichever file the name holds. A write lands wholly in one file.
+- **Retention.** The same append deletes every archive named more than `LEDGER_RETENTION_DAYS`
+  (100) days before the new record. An archive holds only records older than its name, so every
+  record of the last 100 days is kept.
+- **Read.** `readSpawnLedger` reads the archives oldest first, then the ledger, as one ledger. The
+  size limit covers all of them together; over it, the read is refused as before
+  (`docs/spec-116-spawn-ledger.md`). An archive's parse is kept for the life of the process and
+  reused while its size, mtime and inode are unchanged, so `--watch` and the Pi widget re-parse
+  only the ledger.
+- **Upgrade.** An existing single-file ledger is archived on the first append after the upgrade,
+  and its oldest archive goes 100 days later.
+
+Measured on this host: 100 days of spawns is about 18 MB; a cold read of the 14 MB ledger takes
+about 180 ms.
+
+## 2. Reap log
+
+`showReapWarnings` (`extensions/lib/cli/report.ts`) calls `takeReapWarnings`
+(`extensions/lib/daemon-log.ts`, `docs/spec-daemon-log.md`):
+
+- **Take by rename.** `reap.log` is renamed aside before it is read, so a line a daemon appends
+  during the take lands in a new `reap.log` and is shown by the next take. A truncate could drop it.
+- **Shown once.** The take returns the lines from the last hour; a second take returns none of them.
+- **Archive.** Every line is appended to `reap.<YYYY-MM-DD>.log` for the day in its `[ts]`. Lines
+  and archives older than `REAP_LOG_RETENTION_DAYS` (100) are deleted.
+
+## 3. Surfaces
+
+- **Plain run, `--tokens`, `--json`:** a ledger archive that cannot be read fails the read the same
+  way the ledger does: `spawned.ledgerError`, never a shorter tree. A reap-log take that fails shows
+  no warnings; the lines stay in `reap.log` or its renamed copy, and nothing is lost.
+- **`--watch`, Pi widget:** as above, through the same `readSpawnLedger`.
+- **`wtft spawn-record`:** an archive or prune that fails does not stop the append; exit 3 still
+  means only that the ledger itself could not be written.
+
+## 4. Tests
+
+- `tests/wtft-558-ledger-retention.test.ts`: archive by rename, prune past 100 days, in-place
+  append, a read past the old 8 MiB limit, the archive parse cache.
+- `tests/wtft-569-reap-log.test.ts`: last hour only, shown once, 100-day retention, a line appended
+  after the take survives.

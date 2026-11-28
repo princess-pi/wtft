@@ -113,12 +113,14 @@ and `restartDaemon` unlinked unconditionally. S2 left one implementation, `unlin
 
 ### 1d. Spawn ledger `$XDG_STATE_HOME/wtft/spawns.jsonl`
 
-Writer: `wtft spawn-record`, called by launchers. Readers: `computeSpawnTree` (CLI report,
+Writer: `wtft spawn-record`, called by launchers; it also archives the file as
+`spawns.<YYYY-MM-DD>.jsonl` and deletes archives past 100 days. Readers, of the file and its archives: `computeSpawnTree` (CLI report,
 `--watch`, widget), `listUnrecordedSpawns` (exclusion set). Format: `docs/spec-116-spawn-ledger.md`.
 
 ### 1e. Reap log `$XDG_STATE_HOME/wtft/reap.log`
 
-Writer: `reapAndWarn`, at every per-session daemon start. Reader: CLI `showReapWarnings`.
+Writer: `reapAndWarn`, at every per-session daemon start. Reader: CLI `showReapWarnings`, through
+`takeReapWarnings`, which moves every line into `reap.<YYYY-MM-DD>.log` and deletes those past 100 days.
 
 ### 1f. Transcripts (harness-owned, read-only here)
 

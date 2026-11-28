@@ -197,7 +197,7 @@ function rotateLedger(file: string, ts: string): void {
 		try { fs.linkSync(file, archive); fs.unlinkSync(file); } catch {}
 	}
 	const cutoff = new Date(now - LEDGER_RETENTION_DAYS * DAY_MS).toISOString().slice(0, 10);
-	for (const a of ledgerArchives(file)) if (a.day < cutoff) fs.rmSync(a.path, { force: true });
+	for (const a of ledgerArchives(file)) if (a.day < cutoff) try { fs.rmSync(a.path, { force: true }); } catch {}
 }
 
 function appendLine(file: string, line: string): void {

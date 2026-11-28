@@ -523,9 +523,11 @@ exists, it was simply never written down)
 **Spawn ledger** (#116):
 The append-only `$XDG_STATE_HOME/wtft/spawns.jsonl` (`~/.local/state/wtft/spawns.jsonl` by
 default), one JSON line per parent→child spawn edge, written by the spawner at spawn time with
-`wtft spawn-record`. It is the ONLY record of a launcher-spawned edge. A reader takes the whole
-file or none of it: a ledger over 8 MiB is refused outright rather than partly read, because
-reading part of it would drop edges without saying which. "Ledger" to refer, "spawn ledger" on
+`wtft spawn-record`. It is the ONLY record of a launcher-spawned edge. An append archives the
+file beside it as `spawns.<YYYY-MM-DD>.jsonl` once it holds several days, and deletes archives
+past 100 days, so at least 100 days of edges stay. A reader takes the archives and the file
+together, or none of them: a ledger over its size limit is refused outright rather than partly
+read, because reading part of it would drop edges without saying which. "Ledger" to refer, "spawn ledger" on
 first use in a passage.
 _Avoid_: Spawn log, lineage file, parent map, edge database
 

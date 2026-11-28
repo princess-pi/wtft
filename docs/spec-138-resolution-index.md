@@ -9,8 +9,8 @@
 `computeSpawnTree` resolves each distinct child with `resolveSessionFile(id)`, which asks every
 harness's `resolveSessionById`. Both built-ins answer that by walking their **whole** session tree
 and keeping the newest file named for the id. So one walk costs one full tree scan per distinct
-child. Measured on this host 2026-09-22: **66 ms per unresolved id**. A ledger at its 8 MiB
-limit holds roughly 40,000 edges (spec-116), which is about 44 minutes of synchronous scanning on the
+child. Measured on this host 2026-09-22: **66 ms per unresolved id**. A ledger of
+40,000 edges would take about 44 minutes of synchronous scanning on the
 `--json`/`--tokens` path; #138's 10,000-edge Closer case alone is about 11 minutes.
 
 ## The change

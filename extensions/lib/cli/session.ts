@@ -8,12 +8,6 @@ import { EXIT_SESSION_AMBIGUOUS } from "./exit-codes.js";
 
 /** The session this run reports on: `-s`, else the picker, else exit 10 without a terminal. */
 export async function selectSession(opts: WtftCliOptions): Promise<string> {
-	// Lazy + memoised: only the `-s` fuzzy fallback pays for full discovery.
-	// Named `getCandidates` (verb) so a missing `()` cannot read as "no sessions"
-	// via Function.length arity.
-	let candidateCache: ReturnType<typeof discoverSessions> | null = null;
-	const getCandidates = (): ReturnType<typeof discoverSessions> =>
-		(candidateCache ??= discoverSessions(opts.harnessOption, opts.cwdOverride));
 
 	let defaultScopedCache: ReturnType<typeof discoverSessions> | null = null;
 	const getDefaultScoped = (): ReturnType<typeof discoverSessions> =>
@@ -41,11 +35,10 @@ export async function selectSession(opts: WtftCliOptions): Promise<string> {
 			substringFilter,
 		});
 
-	const failAmbiguous = (found: ReturnType<typeof discoverSessions>, label: string, discoveredTotal?: number): never => {
+	const failAmbiguous = (found: ReturnType<typeof discoverSessions>, label: string): never => {
 		const names = found.map(c => `  - ${c.displayPath}  (${c.path})`).join("\n");
-		const availability = discoveredTotal !== undefined ? ` (${discoveredTotal} available)` : "";
 		const text = found.length === 0
-			? `Session not specified precisely enough: ${label} matched no sessions${availability}.`
+			? `Session not specified precisely enough: ${label} matched no sessions.`
 			: `Session not specified precisely enough: ${label} matched ${found.length} session${found.length === 1 ? "" : "s"}:\n${names}`;
 		// writeSync: stderr on a pipe is async on macOS; process.exit would truncate.
 		fs.writeSync(2, `\x1b[33m${text}\x1b[0m\n`);
@@ -60,18 +53,13 @@ export async function selectSession(opts: WtftCliOptions): Promise<string> {
 			finalSessionPath = opts.targetSession;
 			sessionPending = true;
 		} else {
-			const filter = opts.targetSession.toLowerCase();
-			const found = getCandidates();
-			const filtered = found.filter(c =>
-				c.path.toLowerCase().includes(filter) ||
-				c.name.toLowerCase().includes(filter)
-			);
+			const filtered = discoverSessions(opts.harnessOption, opts.cwdOverride, undefined, opts.targetSession.toLowerCase());
 			if (filtered.length === 1) {
 				finalSessionPath = filtered[0].path;
 			} else if (!canShowPicker) {
-				failAmbiguous(filtered, `-s ${opts.targetSession}`, found.length);
+				failAmbiguous(filtered, `-s ${opts.targetSession}`);
 			} else if (filtered.length === 0) {
-				console.error(`❌ Error: Session '${opts.targetSession}' does not exist as a file and matches no discovered sessions (${found.length} available).`);
+				console.error(`❌ Error: Session '${opts.targetSession}' does not exist as a file and matches no discovered sessions.`);
 				process.exit(1);
 			} else {
 				finalSessionPath = await showPicker(filtered, opts.targetSession);

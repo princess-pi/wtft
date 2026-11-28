@@ -43,11 +43,13 @@ export type { SessionCandidate } from "./harness/types.ts";
  * internally.
  * @param cwdOverride - Directory to scope to. Missing means process.cwd(),
  *   except on Pi's unscoped default, where it means no filter.
+ * @param pathIncludes - Lower-case text each result's path or name contains.
  */
 export function discoverSessions(
 	harness: string = "auto",
 	cwdOverride?: string,
-	scopeOpts?: DiscoverScopeOptions
+	scopeOpts?: DiscoverScopeOptions,
+	pathIncludes?: string
 ): SessionCandidate[] {
 	const targets = harness === "auto"
 		? getDiscoveries()
@@ -56,7 +58,8 @@ export function discoverSessions(
 	const candidates: SessionCandidate[] = [];
 	for (const discovery of targets) {
 		try {
-			candidates.push(...discovery.discover(cwdOverride ?? null, scopeOpts));
+			const found = discovery.discover(cwdOverride ?? null, scopeOpts, pathIncludes);
+			candidates.push(...(pathIncludes === undefined ? found : found.filter(c => c.path.toLowerCase().includes(pathIncludes) || c.name.toLowerCase().includes(pathIncludes))));
 		} catch (err) {
 			// A misbehaving harness must not take the selector down — name the
 			// failure on stderr so "threw" is not indistinguishable from "found nothing".

@@ -106,7 +106,7 @@ function upsertCandidate(into: Map<string, SessionCandidate>, candidate: Session
  * physical-slug arm with the last-cwd tail arm, no time bound. Preserved for
  * every caller that omits `scopeOpts` — see `discover` in `../types.ts`.
  */
-function discoverLegacy(root: string, target: string): SessionCandidate[] {
+function discoverLegacy(root: string, target: string, pathIncludes?: string): SessionCandidate[] {
 	const fan = fanOutCwd(target);
 	const targets = new Set(fan.dirs);
 	const targetSlugs = new Set<string>();
@@ -124,15 +124,21 @@ function discoverLegacy(root: string, target: string): SessionCandidate[] {
 	}
 
 	const bySessionId = new Map<string, SessionCandidate>();
+	const filesBySlug = projectDirs.map(slug => {
+		const files: string[] = [];
+		collect(path.join(root, slug), slug, files);
+		return { slug, files };
+	});
+	const wanted = pathIncludes === undefined ? null
+		: new Set(filesBySlug.flatMap(d => d.files).filter(f => f.toLowerCase().includes(pathIncludes)).map(sessionIdOf));
 
-	for (const slug of projectDirs) {
+	for (const { slug, files } of filesBySlug) {
 		const physicalMatch =
 			targetSlugs.has(slug) ||
 			fan.slugPrefixes.some(prefix => slug.startsWith(prefix));
-		const files: string[] = [];
-		collect(path.join(root, slug), slug, files);
 
 		for (const file of files) {
+			if (wanted && !wanted.has(sessionIdOf(file))) continue;
 			if (!physicalMatch && !matchesRecordedCwd(file, targets)) continue;
 			upsertCandidate(bySessionId, toCandidate(file, slug));
 		}
@@ -357,7 +363,7 @@ export const discovery: HarnessDiscovery = {
 	id: ID,
 	label: "Claude",
 
-	discover(targetCwd: string | null, scopeOpts?: DiscoverScopeOptions): SessionCandidate[] {
+	discover(targetCwd: string | null, scopeOpts?: DiscoverScopeOptions, pathIncludes?: string): SessionCandidate[] {
 		const root = projectsDir();
 		if (!fs.existsSync(root)) return [];
 
@@ -365,7 +371,7 @@ export const discovery: HarnessDiscovery = {
 		// explicit --dir", not "every session on the machine".
 		const target = path.resolve(targetCwd || process.cwd());
 
-		return scopeOpts ? discoverScoped(root, target, scopeOpts) : discoverLegacy(root, target);
+		return scopeOpts ? discoverScoped(root, target, scopeOpts) : discoverLegacy(root, target, pathIncludes);
 	},
 
 	resolveSessionById(sessionId: string): string | null {

@@ -136,9 +136,9 @@ assert(
 	interaction?.webFetchRequests === 1
 );
 assert(
-	"serverToolCost = 3*\$0.03 + 1*\$0.03 = \$0.12",
+	"serverToolCost = 3*\$0.01 + 1*\$0 = \$0.03",
 	interaction?.serverToolCost !== undefined &&
-		Math.abs(interaction.serverToolCost - 0.12) < 0.001
+		Math.abs(interaction.serverToolCost - 0.03) < 0.001
 );
 
 // Token cost is separate from server tool cost

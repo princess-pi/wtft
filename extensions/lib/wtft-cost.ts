@@ -49,8 +49,8 @@ export interface ModelPricing {
 
 // ---
 
-export const WEB_SEARCH_PRICE = 0.03;
-export const WEB_FETCH_PRICE = 0.03;
+export const WEB_SEARCH_PRICE = 0.01;
+export const WEB_FETCH_PRICE = 0;
 
 /**
  * Per-request cost of server-side tool usage. Only Claude is billed today.

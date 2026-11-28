@@ -63,12 +63,12 @@ byte-identical at this seam: a bare `opus` from Claude Code and a bare `opus` fr
 `claude-deepseek` are the same string, so no rule can separate them.
 
 The exposure of the choice: a genuine Anthropic turn recorded with a bare alias id
-**and** a `server_tool_use` block undercounts by $0.03/request. No such turn exists
+**and** a `server_tool_use` block undercounts its web-search fees. No such turn exists
 in this host's corpus — Claude Code stamps the full dated id on every message.
 
 **Closing test** (`tests/wtft-server-tool-cost.test.ts`):
 `calculateServerToolCost` returns `0` for `opus`, `sonnet`, `haiku`, and
-`0.03 × requests` for `claude-opus-5`, `us.anthropic.claude-sonnet-5-…`.
+the per-request price for `claude-opus-5`, `us.anthropic.claude-sonnet-5-…`.
 
 ## B — an unmatched DeepSeek id is unpriced, and says so
 

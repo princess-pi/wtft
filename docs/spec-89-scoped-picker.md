@@ -16,7 +16,9 @@ reader does not re-litigate them)
   does when a human runs it, not a mandate that `discoverSessions()`'s own
   parameter defaults change for every caller. `discoverSessions()` keeps its
   pre-#89 default behaviour (fan-out across worktrees, the #156 union arm,
-  unbounded time) when called with no scope options — this is what
+  unbounded time) when called with no scope options, except that Pi's
+  folder match is exact (plus folders under the target's `.claude/worktrees/`) rather than by
+  containment — this is what
   `tests/wtft-issue-144-145-164-session-discovery.test.ts` and
   `tests/wtft-issue-156-harness-seam.test.ts` already exercise, and their
   assertions about that default are unchanged. `extensions/lib/cli/session.ts` opts into the new

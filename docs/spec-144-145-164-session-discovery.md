@@ -89,8 +89,8 @@ is lossless for the path shapes we render.
   (`-` is both a literal and a separator). Would need a filesystem probe per candidate.
 - **Ask Claude Code.** No documented or stable interface exposes the encoder.
 - **Change Pi's encoding to strict.** Pi dirs on this machine (`~/.pi/agent/sessions/`, 24 dirs)
-  contain no dot-derived name at all, so Pi's behaviour is *unverified in the same way*. Pi's
-  match is containment, not equality, so the union applies there too — and is likewise additive.
+  contain no dot-derived name at all, so Pi's behaviour is *unverified in the same way*. Pi
+  compares its folder name against every encoding variant too, so the union applies there too — and is likewise additive.
   Replacing Pi's encoder outright is the road not taken.
 
 ---
@@ -272,12 +272,11 @@ flag selects the anchor, not the policy. That sentence is also the `--dir/--cwd`
 `docs/manifests/wtft-cmd.json`, which drives `--help`: a reader who is told only "working
 directory for discovery" would conclude the fan-out does not exist.
 
-Scope of the **fan-out**: **Claude discovery only.** Pi's match is already containment
-(`extensions/lib/harness/pi/discovery.ts`: `slug.includes(targetSlug)`), which by accident
-already fans out over the in-tree worktree layout, and Pi has no worktree-switch mechanism that
-rewrites its slug. Fanning Pi out as well is deferred, not forgotten. Pi *is* touched on this
-branch, but only by #144's slug union — containment is evaluated against every encoding variant
-rather than one — which is additive and changes no Pi row that resolves today.
+Scope of the **fan-out**: **Claude discovery only.** Pi's unscoped match accepts a folder named
+for the target or for a directory under the target's `.claude/worktrees/`, which covers the
+in-tree worktree layout, and Pi has no worktree-switch mechanism that rewrites its slug. Fanning
+Pi out as well is deferred, not forgotten. #144's slug union reaches Pi too: its folder match is
+evaluated against every encoding variant rather than one.
 
 ## Display — worktree rows must be distinguishable
 
@@ -326,8 +325,10 @@ extensions/lib/harness/worktrees.ts     NEW  findRepoRoot, listWorktreeDirs, fan
 extensions/lib/harness/claude-code/discovery.ts   three-arm union + fan-out + live display path
                                                  — two arms and the live display path after #89
 extensions/lib/harness/pi/discovery.ts       containment against the slug-variant union (#144)
+                                                 — exact match plus .claude/worktrees/ folders since
 extensions/lib/session-path-shortener.ts     worktree compaction → <repo>/w/<branch>
 bin/wtft.ts                                  re-export the new seams for tests
+                                                 — re-exports removed since; tests import the modules
 docs/manifests/wtft-cmd.json                 --dir/--cwd now documents the fan-out; one new
                                              --why scenario for worktree/stranded discovery
 tests/wtft-issue-144-145-164-session-discovery.test.ts   NEW

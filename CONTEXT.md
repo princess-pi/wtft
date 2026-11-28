@@ -436,7 +436,7 @@ _Avoid_: Standalone mode, binary (the binary is `bin/wtft.mjs`; "CLI" names the 
 
 **Session picker** (#89):
 The interactive list the CLI shows when the session is not settled: no `-s` and not exactly one
-session in the default scope, or a `-s` substring matching zero or several. It lists the
+session in the default scope, or a `-s` substring matching several. It lists the
 sessions in one **scope** — this worktree (default), all worktrees of the repo (`Ctrl+W`), the
 current branch's checkout (`Ctrl+B`), or all projects (`Ctrl+A`/`Tab`) — filtered to one
 **time window**, the age limit `Ctrl+T` cycles through (20m, 1h, 1d, 1w, all). A picker opened

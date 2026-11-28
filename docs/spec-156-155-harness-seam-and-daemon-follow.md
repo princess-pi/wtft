@@ -90,7 +90,7 @@ cwd, and Pi has no worktree-switch mechanism that rewrites it. The resolver is w
 discovery anyway, so the day Pi starts recording per-entry cwd, it works with no code change.
 
 Still true after #144/#145 for the last-cwd and worktree-fan-out arms (the relocation-history arm
-is gone, #89) — Pi is touched by exactly one of those changes: its containment match is now evaluated against
+is gone, #89) — Pi is touched by exactly one of those changes: its folder match is evaluated against
 every slug encoding rather than one (#144). Pi's own munging is unverified in the same way
 Claude Code's was, so accepting either encoding is additive and changes no Pi row that resolves
 today. Replacing Pi's encoder outright remains the road not taken.

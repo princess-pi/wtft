@@ -3,7 +3,7 @@
  *
  * Layout: ~/.pi/agent/sessions/<--slug-->/<timestamp>_<uuid>.jsonl, where the
  * directory name is the cwd slug wrapped in `--`. Every scope compares exactly
- * after unwrapping, against the target's own checkouts (`fanOutCwd`).
+ * after unwrapping.
  *
  * The union arm is wired in but mostly inert today: Pi records `cwd` once, on
  * its session_start entry, so a tail scan finds a DIFFERENT cwd than the one
@@ -93,9 +93,7 @@ function piFolderMatcher(dirs: string[], inTree: boolean): (slug: string) => boo
 
 /** Legacy default for every caller omitting `scopeOpts` (see `discover` in `../types.ts`). */
 function discoverLegacy(root: string, target: string | null): SessionCandidate[] {
-	const fan = target ? fanOutCwd(target) : null;
-	const matches = fan ? piFolderMatcher(fan.dirs, true) : null;
-	const targets = new Set(fan?.dirs ?? []);
+	const matches = target ? piFolderMatcher([target], true) : null;
 
 	let projectDirs: string[];
 	try {
@@ -114,7 +112,7 @@ function discoverLegacy(root: string, target: string | null): SessionCandidate[]
 		collect(path.join(root, slug), files);
 
 		for (const file of files) {
-			if (!physicalMatch && !targets.has(resolveLastCwd(file) ?? "")) continue;
+			if (!physicalMatch && (target === null || resolveLastCwd(file) !== target)) continue;
 			upsertCandidate(bySessionId, toCandidate(file, slug));
 		}
 	}

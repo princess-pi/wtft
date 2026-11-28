@@ -345,7 +345,7 @@ console.log("\n=== S1 (Pi): 'worktree' scope is exact, not containment ===\n");
 
 		const widened = discoverSessions("pi", target, { scope: "worktrees", windowMs: null }).map((c: any) => c.name);
 		check(widened.includes("2026-09-18_worktree.jsonl"),
-			"S1 (Pi) sanity: the worktree IS found once 'worktrees' scope's containment match applies");
+			"S1 (Pi) sanity: the in-tree worktree IS found under 'worktrees' scope");
 	} finally {
 		delete process.env.WTFT_PI_SESSIONS_DIR;
 	}

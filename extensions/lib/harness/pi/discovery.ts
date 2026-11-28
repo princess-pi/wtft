@@ -78,10 +78,13 @@ function upsertCandidate(into: Map<string, SessionCandidate>, candidate: Session
 
 const stripPiWrap = (s: string): string => s.replace(/^--/, "").replace(/--$/, "");
 
-/** True for a Pi folder named for one of `dirs`, or under a fallback worktree prefix. */
-function piFolderMatcher(dirs: string[], slugPrefixes: string[] = []): (slug: string) => boolean {
+/** True for a Pi folder named for one of `dirs`, or, with `inTree`, for a directory under one of
+ *  their `.claude/worktrees/` (a checkout git no longer lists, or a target that is not a repo). */
+function piFolderMatcher(dirs: string[], inTree: boolean): (slug: string) => boolean {
 	const exact = new Set(dirs.flatMap(dir => cwdSlugVariants(dir).map(v => v.replace(/^-/, ""))));
-	const prefixes = slugPrefixes.map(p => p.replace(/^-/, ""));
+	const prefixes = inTree
+		? dirs.flatMap(dir => cwdSlugVariants(path.join(dir, ".claude", "worktrees")).map(v => v.replace(/^-/, "") + "-"))
+		: [];
 	return slug => {
 		const bare = stripPiWrap(slug);
 		return exact.has(bare) || prefixes.some(p => bare.startsWith(p));
@@ -91,7 +94,7 @@ function piFolderMatcher(dirs: string[], slugPrefixes: string[] = []): (slug: st
 /** Legacy default for every caller omitting `scopeOpts` (see `discover` in `../types.ts`). */
 function discoverLegacy(root: string, target: string | null): SessionCandidate[] {
 	const fan = target ? fanOutCwd(target) : null;
-	const matches = fan ? piFolderMatcher(fan.dirs, fan.slugPrefixes) : null;
+	const matches = fan ? piFolderMatcher(fan.dirs, true) : null;
 	const targets = new Set(fan?.dirs ?? []);
 
 	let projectDirs: string[];
@@ -150,7 +153,6 @@ function discoverScoped(root: string, target: string, opts: DiscoverScopeOptions
 	}
 
 	let targetDirs: string[];
-	let slugPrefixes: string[] = [];
 	let useUnionArm: boolean;
 	if (scope === "worktree") {
 		targetDirs = [target];
@@ -159,12 +161,12 @@ function discoverScoped(root: string, target: string, opts: DiscoverScopeOptions
 		targetDirs = [resolveBranchCheckout(target) ?? target];
 		useUnionArm = false;
 	} else {
-		({ dirs: targetDirs, slugPrefixes } = fanOutCwd(target));
+		targetDirs = fanOutCwd(target).dirs;
 		useUnionArm = true;
 	}
 
 	const targetSet = new Set(targetDirs);
-	const matches = piFolderMatcher(targetDirs, slugPrefixes);
+	const matches = piFolderMatcher(targetDirs, useUnionArm);
 
 	for (const slug of projectDirs) {
 		const physicalMatch = matches(slug);

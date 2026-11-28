@@ -125,8 +125,8 @@
       "demo": [
         "💸 WTFT — select session log (j/k navigate, Enter select, q quit · Ctrl+A/Tab all · Ctrl+W worktrees · Ctrl+B branch · Ctrl+T window)",
         "  scope: this worktree  ·  window: 20m",
-        "  [1] ~/g-p/princess-pi-packages/...4e9e                        \u001b[1;37m$12.34\u001b[0m  (48t)      [Claude]  2m ago",
-        "  [2] ~/g-p/princess-pi-packages/...5e9e                        \u001b[1;37m$3.21\u001b[0m   (12t)      [Claude]  14m ago"
+        "\u001b[36m\u001b[1m > \u001b[0m\u001b[1m\u001b[36m~/g-p/princess-pi-packages/...4e9e\u001b[0m  \u001b[32m $12.34\u001b[0m  (48t)       [Claude]  \u001b[90m2m ago\u001b[0m  ",
+        "   ~/g-p/princess-pi-packages/...5e9e  \u001b[32m  $3.21\u001b[0m  (12t)       [Claude]  \u001b[90m14m ago\u001b[0m  "
       ]
     },
     {
@@ -229,7 +229,7 @@
     },
     {
       "flags": "--dir, --cwd <path>",
-      "desc": "CLI only. Anchor directory for Claude Code session discovery (default: current directory). The flag picks the anchor, not the SCOPE: with no -s, the picker's own default scope (#89) folder-matches this ONE directory alone, no fan-out. Ctrl+W widens to every checkout of the anchor's repo (main clone plus every worktree), so sibling-worktree sessions are listed only on that keypress, or under the pre-#89 legacy discovery an explicit -s still searches (see -s's own entry). An anchor outside any git repo means exactly that directory even under Ctrl+W, so '--dir ~' still does not list every session on the machine. When the working directory has been deleted, wtft runs from this directory, which must then be an absolute path, or from the home directory and says so."
+      "desc": "CLI only. Anchor directory for session discovery (default: current directory; with no --dir, a Pi -s search covers every Pi session). The flag picks the anchor, not the SCOPE: with no -s, the picker's own default scope (#89) folder-matches this ONE directory alone, no fan-out. Ctrl+W widens to every checkout of the anchor's repo (main clone plus every worktree), so sibling-worktree sessions are listed only on that keypress, or under the pre-#89 legacy discovery an explicit -s still searches (see -s's own entry). An anchor outside any git repo is not fanned out, even under Ctrl+W, so '--dir ~' still does not list every session on the machine. When the working directory has been deleted, wtft runs from this directory, which must then be an absolute path, or from the home directory and says so."
     },
     {
       "flags": "-w, --width <number>",

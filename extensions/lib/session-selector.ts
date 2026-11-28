@@ -91,7 +91,7 @@ export interface SessionSummary {
 	turns: number;
 	cost: number;
 	tagVersion: string | null;
-	rawLines: number | null;
+	rawBytes: number | null;
 }
 
 function compareVersions(a: string, b: string): number {
@@ -147,18 +147,14 @@ export function getSessionSummary(sessionPath: string): SessionSummary {
 			const interactions = classifiedInteractionsFromContent(content);
 			let cost = 0;
 			for (const i of interactions) cost += i.cost;
-			return { turns: interactions.length, cost, tagVersion, rawLines: null };
+			return { turns: interactions.length, cost, tagVersion, rawBytes: null };
 		}
 	}
 
-	// Tier 3: no tag file — count raw .jsonl lines
-	let rawLines: number | null = null;
-	try {
-		const raw = fs.readFileSync(sessionPath, "utf8");
-		rawLines = raw.split("\n").filter(l => l.trim()).length;
-	} catch { /* session file unreadable */ }
-
-	return { turns: 0, cost: 0, tagVersion: null, rawLines };
+	// Tier 3: no tag file — the transcript's size, from stat alone
+	let rawBytes: number | null = null;
+	try { rawBytes = fs.statSync(sessionPath).size; } catch {}
+	return { turns: 0, cost: 0, tagVersion: null, rawBytes };
 }
 
 // ---
@@ -168,9 +164,16 @@ function formatCostOrUnknown(stats: SessionSummary): string {
 	return `\x1b[32m${formatCost(stats.cost).padStart(7)}\x1b[0m`;
 }
 
-function formatTurnsOrLines(stats: SessionSummary): string {
+function formatBytes(bytes: number | null): string {
+	if (bytes === null) return "?";
+	if (bytes < 1024) return `${bytes}B`;
+	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)}KB`;
+	return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+}
+
+function formatTurnsOrSize(stats: SessionSummary): string {
 	if (stats.tagVersion !== null) return `(${stats.turns}t)`.padEnd(10);
-	return `${stats.rawLines ?? "?"} lines`.padEnd(10);
+	return formatBytes(stats.rawBytes).padEnd(10);
 }
 
 function formatTagSuffix(stats: SessionSummary): string {
@@ -280,7 +283,7 @@ export async function selectSessionPrompt(
 
 					const label = harnessLabel(c.harness);
 					const costStr = formatCostOrUnknown(stats);
-					const turnStr = formatTurnsOrLines(stats);
+					const turnStr = formatTurnsOrSize(stats);
 					const tagStr = formatTagSuffix(stats);
 					text += `${prefix}${highlight}${c.displayPath.padEnd(maxPathLen)}${reset}  ${costStr}  ${turnStr}  [${label.padEnd(6)}]  \x1b[90m${relTime.padEnd(6)}\x1b[0m  ${tagStr}\n`;
 				}

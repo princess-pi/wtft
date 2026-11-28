@@ -89,8 +89,8 @@ is lossless for the path shapes we render.
   (`-` is both a literal and a separator). Would need a filesystem probe per candidate.
 - **Ask Claude Code.** No documented or stable interface exposes the encoder.
 - **Change Pi's encoding to strict.** Pi dirs on this machine (`~/.pi/agent/sessions/`, 24 dirs)
-  contain no dot-derived name at all, so Pi's behaviour is *unverified in the same way*. Pi's
-  match is containment, not equality, so the union applies there too — and is likewise additive.
+  contain no dot-derived name at all, so Pi's behaviour is *unverified in the same way*. Pi
+  compares its folder name against every encoding variant too, so the union applies there too — and is likewise additive.
   Replacing Pi's encoder outright is the road not taken.
 
 ---
@@ -272,12 +272,11 @@ flag selects the anchor, not the policy. That sentence is also the `--dir/--cwd`
 `docs/manifests/wtft-cmd.json`, which drives `--help`: a reader who is told only "working
 directory for discovery" would conclude the fan-out does not exist.
 
-Scope of the **fan-out**: **Claude discovery only.** Pi's match is already containment
-(`extensions/lib/harness/pi/discovery.ts`: `slug.includes(targetSlug)`), which by accident
-already fans out over the in-tree worktree layout, and Pi has no worktree-switch mechanism that
-rewrites its slug. Fanning Pi out as well is deferred, not forgotten. Pi *is* touched on this
-branch, but only by #144's slug union — containment is evaluated against every encoding variant
-rather than one — which is additive and changes no Pi row that resolves today.
+Scope of the **fan-out**: **Claude discovery only.** Pi's unscoped match accepts a folder named
+for the target or for a directory under the target's `.claude/worktrees/`, which covers the
+in-tree worktree layout, and Pi has no worktree-switch mechanism that rewrites its slug. Fanning
+Pi out as well is deferred, not forgotten. #144's slug union reaches Pi too: its folder match is
+evaluated against every encoding variant rather than one.
 
 ## Display — worktree rows must be distinguishable
 
@@ -326,6 +325,7 @@ extensions/lib/harness/worktrees.ts     NEW  findRepoRoot, listWorktreeDirs, fan
 extensions/lib/harness/claude-code/discovery.ts   three-arm union + fan-out + live display path
                                                  — two arms and the live display path after #89
 extensions/lib/harness/pi/discovery.ts       containment against the slug-variant union (#144)
+                                                 — later: an exact match, plus .claude/worktrees/ folders
 extensions/lib/session-path-shortener.ts     worktree compaction → <repo>/w/<branch>
 bin/wtft.ts                                  re-export the new seams for tests
 docs/manifests/wtft-cmd.json                 --dir/--cwd now documents the fan-out; one new
@@ -539,9 +539,11 @@ with `bun run build` before running the suites, since they import the bundle, an
 `bin/install-wtft` before trusting `~/bin`.
 
 The union invariant is the thing to re-check on any later edit: **no arm of this rule may ever be
-turned into a replacement** — with two exceptions: Amendment 1, where an arm was deleted outright
-after it was shown to add nothing, and the no-git fallback prefix of step 3, narrowed to in-tree
-worktrees so it stops listing sibling repos.
+turned into a replacement** — with three exceptions: Amendment 1, where an arm was deleted outright
+after it was shown to add nothing; the no-git fallback prefix of step 3, narrowed to in-tree
+worktrees so it stops listing sibling repos; and Pi's folder match, narrowed from containment to an
+exact name plus folders under the target's `.claude/worktrees/`, so it stops listing sibling repos
+and subdirectories of the target.
 
 **`bun run typecheck` is not a gate this branch can meet, and the reason is not this branch.**
 An earlier draft of this section demanded a clean typecheck. `tsc --noEmit` is red at the branch

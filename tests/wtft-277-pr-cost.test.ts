@@ -9,7 +9,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { trackSandbox } from "./lib/sandbox";
 
-import { classifyFiles, collectSessionCost, listTranscripts, macroscopeRounds, readPrReview, readTestRuns, withPrCostBlock } from "../pr-cost.ts";
+import { classifyFiles, collectSessionCost, listTranscripts, sumSessionCost, macroscopeRounds, readPrReview, readTestRuns, withPrCostBlock } from "../pr-cost.ts";
 import { appendTestRun } from "./lib/test-run-log.ts";
 import { parseSessionFile } from "../extensions/lib/wtft-parser.ts";
 import { cwdToStrictSlug } from "../extensions/lib/harness/session-cwd.ts";
@@ -104,6 +104,17 @@ describe("sessions", () => {
 		const expected = costOf(a, ["m2", "m3", "m9", "m10", "m12"]) + costOf(sub, ["m4"]) + costOf(nested, ["m13"]) + costOf(legacy, ["m14"]) + costOf(b, ["m5"]);
 		assert.ok(Math.abs(got!.costUsd - expected) < 1e-12, `${got!.costUsd} vs ${expected}`);
 		assert.ok(got!.costUsd > costOf(a, ["m2", "m3", "m9", "m10", "m12"]) + costOf(sub, ["m4"]), "fold priced in");
+	});
+	it("the transcript count is the same in any listing order: a resumed copy of a transcript is not a second transcript", () => {
+		const files = listTranscripts(clone, T0 - 60_000).concat(listTranscripts(worktree, T0 - 60_000));
+		const resumed = files.find(f => f.endsWith("a-resumed.jsonl"))!;
+		const original = files.find(f => f.endsWith(`${path.sep}a.jsonl`))!;
+		assert.ok(resumed && original, "precondition: both a.jsonl and its resumed copy are listed");
+		const opts = { cloneDir: clone, worktree, sinceMs: T0 - 60_000, home: tmp };
+		const rest = files.filter(f => f !== resumed && f !== original);
+		for (const order of [[resumed, original, ...rest], [original, resumed, ...rest], [...rest, resumed, original].reverse()]) {
+			assert.strictEqual(sumSessionCost(order, opts)?.transcripts, 5, order.map(f => path.basename(f)).join(", "));
+		}
 	});
 	it("a worktree outside the clone has its own transcripts read", () => {
 		const outside = path.join(tmp, "elsewhere", "7-thing");

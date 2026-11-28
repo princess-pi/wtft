@@ -55,7 +55,8 @@ appears nowhere in this repo). The table records the code, not the misquote.
   | `--widget`/`-w`, `--footer`/`-f` with **no** `on\|off` after it | **toggles** that one |
   | `--widget on\|off`, `--footer on\|off`, `--no-widget`, `--no-footer` | **sets**, never toggles |
 
-  Other flags: `--emoji` / `--no-emoji`, `--reset`, `--help` / `-h`, `--why`.
+  Other flags: `--emoji` / `--no-emoji` (also spelled `--emojii` / `--no-emojii`), `--reset`, `--help` / `-h`, `--why`.
+  Pi flags: `--tick` / `-t <interval>` sets the refresh tick outside a cooldown (`250ms`, `2s`, or bare seconds; default 1 s).
 
   The set-vs-toggle distinction is load-bearing. Until #74 the negating forms
   toggled: `--no-widget` contains the substring `-w`, so it matched the

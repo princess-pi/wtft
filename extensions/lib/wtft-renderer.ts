@@ -492,8 +492,24 @@ export function fitVisual(str: string, width: number): string {
 }
 
 
+let probedWidth: number | null | undefined;
+
+/** tmux's pane width, else `tput cols`, else null; asked once per process. */
+function probeWidth(): number | null {
+	if (probedWidth !== undefined) return probedWidth;
+	probedWidth = null;
+	const commands = process.env.TMUX ? ["tmux display-message -p '#{pane_width}'", "tput cols"] : ["tput cols"];
+	for (const command of commands) {
+		try {
+			const num = parseInt(execSync(command, { stdio: ["inherit", "pipe", "ignore"], encoding: "utf8" }).trim(), 10);
+			if (!isNaN(num) && num > 0) return probedWidth = num;
+		} catch (e) {}
+	}
+	return probedWidth;
+}
+
 export function getTerminalWidth(isWidget = false, disabledEmoji = false): number {
-	let width = 80;
+	let width: number | undefined;
 	if (process.stdout && process.stdout.columns) {
 		width = process.stdout.columns;
 	} else if (process.stderr && process.stderr.columns) {
@@ -502,20 +518,7 @@ export function getTerminalWidth(isWidget = false, disabledEmoji = false): numbe
 		const num = parseInt(process.env.COLUMNS, 10);
 		if (!isNaN(num) && num > 0) width = num;
 	}
-	if (width === 80 && process.env.TMUX) {
-		try {
-			const tmuxWidth = execSync("tmux display-message -p '#{pane_width}'", { stdio: ["inherit", "pipe", "ignore"], encoding: "utf8" }).trim();
-			const num = parseInt(tmuxWidth, 10);
-			if (!isNaN(num) && num > 0) width = num;
-		} catch (e) {}
-	}
-	if (width === 80) {
-		try {
-			const cols = execSync("tput cols", { stdio: ["inherit", "pipe", "ignore"], encoding: "utf8" }).trim();
-			const num = parseInt(cols, 10);
-			if (!isNaN(num) && num > 0) width = num;
-		} catch (e) {}
-	}
+	width ??= probeWidth() ?? 80;
 	// Pi's setWidget() does not enforce its own padding on raw line arrays,
 	// so we only need 2 chars total.
 	return isWidget ? width - 2 : width;

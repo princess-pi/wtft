@@ -59,8 +59,9 @@ picker itself also gets a label that matches them.
 Both built-in harnesses split into a `discoverLegacy` function (the default for callers that pass no `scopeOpts`)
 plus a new `discoverScoped` function, selected by whether `scopeOpts` was passed — but they
 are NOT otherwise identical: Pi's legacy default with a `null` target lists every Pi session
-(see the `null`-target bullet below), Pi compares exactly after unwrapping, and for `"worktrees"`
-and a targeted legacy call also accepts a directory under a target's `.claude/worktrees/`, and only Claude Code's directory walk calls
+(see the `null`-target bullet below), Pi's targeted legacy default does not fan out, Pi compares
+exactly after unwrapping, and for `"worktrees"` and a targeted legacy call also accepts a directory
+under a target's `.claude/worktrees/`, and only Claude Code's directory walk calls
 `countDirRead()` (`session-cwd.ts`'s `getDirWalkCount()` counts Claude Code's tree walk
 only — Pi's `collect()` does not call it). A harness with no interest in the new scopes
 should still honour `scope: "worktree"`: every bare picker launch passes
@@ -108,8 +109,8 @@ measured against, and the reason none of them may be written as a replacement.
   equals the encoded cwd outright — write your own membership test with `cwdSlugVariants`
   directly when your harness's naming isn't exact equality (neither built-in calls
   `slugMatchesCwd` itself: Claude Code builds a `Set` of variants and checks membership,
-  Pi unwraps its `--<slug>--` directory name and compares exactly, also accepting a directory under
-  the target's `.claude/worktrees/`). If you need a single canonical string for
+  Pi unwraps its `--<slug>--` directory name and compares exactly, under `"worktrees"` and a targeted
+  legacy call also accepting a directory under the target's `.claude/worktrees/`). If you need a single canonical string for
   *display*, that is `cwdToSlug()`. Pinning one encoding for matching trades a known
   silent miss for an unknown one.
 - **"Here" may mean a whole repo.** `fanOutCwd(target)` returns every checkout of the

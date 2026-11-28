@@ -325,10 +325,9 @@ extensions/lib/harness/worktrees.ts     NEW  findRepoRoot, listWorktreeDirs, fan
 extensions/lib/harness/claude-code/discovery.ts   three-arm union + fan-out + live display path
                                                  — two arms and the live display path after #89
 extensions/lib/harness/pi/discovery.ts       containment against the slug-variant union (#144)
-                                                 — exact match plus .claude/worktrees/ folders since
+                                                 — later: an exact match, plus .claude/worktrees/ folders
 extensions/lib/session-path-shortener.ts     worktree compaction → <repo>/w/<branch>
 bin/wtft.ts                                  re-export the new seams for tests
-                                                 — re-exports removed since; tests import the modules
 docs/manifests/wtft-cmd.json                 --dir/--cwd now documents the fan-out; one new
                                              --why scenario for worktree/stranded discovery
 tests/wtft-issue-144-145-164-session-discovery.test.ts   NEW

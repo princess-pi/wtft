@@ -119,6 +119,8 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
 	// New top-tier names
 	// (fable, mythos) MUST be here — they match no legacy fallback branch and
 	// would otherwise silently price at Sonnet-tier defaults, ~3.3x under.
+	"claude-fable-5-2":  { input: 8.00, output: 40.00, cacheRead: 0.20, cacheWrite: 10.00 },
+	"claude-mythos-5-2": { input: 8.00, output: 40.00, cacheRead: 0.20, cacheWrite: 10.00 },
 	"claude-fable-5-1":  { input: 10.00, output: 50.00, cacheRead: 0.25, cacheWrite: 12.50 },
 	"claude-mythos-5-1": { input: 10.00, output: 50.00, cacheRead: 0.25, cacheWrite: 12.50 },
 	"claude-fable-5":    { input: 10.00, output: 50.00, cacheRead: 1.00, cacheWrite: 12.50 },
@@ -421,7 +423,10 @@ export function lookupModelPricing(model: string): ModelPricing | null {
 	// suffix). LONGEST KEY WINS.
 	const keysLongestFirst = Object.keys(MODEL_PRICING).sort((a, b) => b.length - a.length);
 	for (const key of keysLongestFirst) {
-		if (m.includes(key)) return MODEL_PRICING[key];
+		const at = m.indexOf(key);
+		if (at < 0) continue;
+		if (/^-\d{1,2}(?!\d)/.test(m.slice(at + key.length))) return null;
+		return MODEL_PRICING[key];
 	}
 	return null;
 }

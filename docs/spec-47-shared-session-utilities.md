@@ -11,9 +11,9 @@ Two independent UI patterns existed across this repo:
 
 | Pattern | Location (before) | Lines | Now |
 |---|---|---|---|
-| `buildDisplayPath` | `bin/wtft.ts` (inline) | ~45 | `extensions/lib/session-path-shortener.ts` |
-| `shortenPath` | `extensions/lib/serve/tui.ts` (inline) | ~8 | `extensions/lib/session-path-shortener.ts` |
-| `formatRelativeTime` | `bin/wtft.ts` (inline) | ~12 | `extensions/lib/session-path-shortener.ts` |
+| `buildDisplayPath` | `bin/wtft.ts` (inline) | ~45 | `@princess-pi/libs/session-path-shortener` |
+| `shortenPath` | `extensions/lib/serve/tui.ts` (inline) | ~8 | `@princess-pi/libs/session-path-shortener` |
+| `formatRelativeTime` | `bin/wtft.ts` (inline) | ~12 | `@princess-pi/libs/session-path-shortener` |
 | `selectSessionPrompt` | `bin/wtft.ts` (inline) | ~80 | `extensions/lib/session-selector.ts` |
 | `discoverSessions` | `bin/wtft.ts` (inline) | ~60 | `extensions/lib/session-selector.ts` |
 | `getSessionSummary` | `bin/wtft.ts` (inline) | ~20 | `extensions/lib/session-selector.ts` |
@@ -107,23 +107,6 @@ export function selectSessionPrompt(
 ```
 
 ---
-
-## Consumers Updated (final list)
-
-| File | Change |
-|---|---|
-| `bin/wtft.ts` | Removed ~273 lines (6 inline functions + interface + unused imports), imports from new modules |
-| `bin/serve.ts` | Import `shortenPath` from `session-path-shortener.ts` instead of `tui.js` |
-| `extensions/lib/serve/tui.ts` | Removed inline `shortenPath`, removed unused `node:path` import, imports from shared |
-| `extensions/serve.ts` | Import `shortenPath` from shared module instead of `./lib/serve/tui.js` |
-| `build.mjs` | Rebuilds `bin/wtft.mjs` and `bin/serve.mjs` — both bundle the new shared modules via esbuild |
-
-## What Stays Behind
-
-Each module retains exactly what's specific to its domain:
-- `serve/tui.ts`: serve-widget rendering (`updateWidget`, `buildKilledSummary`, `buildDiscoveredSummary`), ANSI helpers (`stripAnsi`, `getVisualLength`, `padVisual`), `isEmojiDisabled`
-- `bin/wtft.ts`: CLI argument parsing, help/why printers, main flow, watch mode dispatch, subagent recursion, settings persistence
-- `wtft-shared.ts`: All cost calculation, binning, bar chart rendering, interaction parsing — **unchanged**
 
 ---
 

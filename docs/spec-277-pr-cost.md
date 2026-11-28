@@ -32,7 +32,7 @@ Exit codes:
   - `--write-pr` with no PR, or with a PR lookup that failed;
   - a head already in `origin/main`, which has no changes of its own to measure;
   - a branch checked out in the main clone, whose turns cannot be told apart from its worktrees'.
-Every field the script cannot measure is `null`, and one `gaps[]` entry names the reason. A gap
+Every field the script cannot measure is `null`, and a `gaps[]` entry names the reason. A gap
 is never reported as zero.
 
 ## 2. The document (`wtft-pr-cost@1`)
@@ -62,9 +62,9 @@ belongs to no branch and is left out. So is a text-only turn between two tool ca
 The record is a floor.
 
 A turn that reaches into two worktrees counts in both records. Within one record, a message counts
-once, even when a resumed session's transcript repeats it. The transcript holding more of the
-record's messages owns the shared ones, so a copy whose every message is repeated elsewhere is not
-counted in `transcripts`, whatever order the files are listed in.
+once, even when a resumed session's transcript repeats it; a turn with no message id counts in each
+transcript that holds it. A shared message goes to the transcript holding more of the record's
+messages, so `transcripts` does not depend on the order the files are listed in.
 
 A command names the worktree when the path ends the command or is followed by `/`, whitespace,
 a quote, or one of `; & | ) < >`. So `cd <worktree>;` counts, and `<worktree>-else` and
@@ -74,7 +74,7 @@ a quote, or one of `; & | ) < >`. So `cd <worktree>;` counts, and `<worktree>-el
   clone, one of its worktrees, or the measured worktree wherever it lives (and in its `sessions/` subdirectory, where older installs keep
   them), plus every transcript under a session's `subagents/`, at any
   depth (workflow agents sit one level deeper). A directory counts when its name is the clone's
-  slug, or starts with it, under either slug encoding the discovery code accepts. A missing
+  slug, or that slug followed by `-` and more, under either slug encoding the discovery code accepts. A missing
   projects directory lists nothing, and a `sessions` symlink is not followed.
 - **Time bound:** only files modified since the branch began are read. The start is the earlier
   of two times: when the parent of the branch's first own commit was committed, and when the

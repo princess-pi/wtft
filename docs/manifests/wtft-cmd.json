@@ -125,8 +125,8 @@
       "demo": [
         "💸 WTFT — select session log (j/k navigate, Enter select, q quit · Ctrl+A/Tab all · Ctrl+W worktrees · Ctrl+B branch · Ctrl+T window)",
         "  scope: this worktree  ·  window: 20m",
-        "  [1] ~/g-p/princess-pi-packages/...4e9e                        \u001b[1;37m$12.34\u001b[0m  (48t)      [Claude]  2m ago",
-        "  [2] ~/g-p/princess-pi-packages/...5e9e                        \u001b[1;37m$3.21\u001b[0m   (12t)      [Claude]  14m ago"
+        "\u001b[36m\u001b[1m > \u001b[0m\u001b[1m\u001b[36m~/g-p/princess-pi-packages/...4e9e\u001b[0m  \u001b[32m $12.34\u001b[0m  (48t)        [Claude]  \u001b[90m2m ago\u001b[0m  ",
+        "   ~/g-p/princess-pi-packages/...5e9e  \u001b[32m  $3.21\u001b[0m  (12t)        [Claude]  \u001b[90m14m ago\u001b[0m  "
       ]
     },
     {

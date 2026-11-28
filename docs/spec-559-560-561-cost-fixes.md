@@ -9,7 +9,7 @@ https://github.com/princess-pi/wtft/issues/561.
 
 ---
 
-## 1. Fable 5.2 and Mythos 5.2 rows; a point release is unpriced
+## 1. Fable 5.2 and Mythos 5.2 rows; a point release does not borrow its family's row
 
 One card for both, USD per 1M tokens, from https://platform.claude.com/docs/en/about-claude/pricing
 (read 2026-11-28 through the claude-api reference):
@@ -23,8 +23,8 @@ The 1h write is $16, which `calculateClaudeCost` derives as `2 × input`.
 `lookupModelPricing`'s fuzzy step still finds a key inside a longer id: a provider prefix
 (`us.anthropic.claude-fable-5-2`), a date suffix (`claude-fable-5-2-20261101`), a `[1m]` suffix.
 A key followed by `-` and one or two digits is a point release the registry has no row for, and
-resolves to nothing: `claude-fable-5-9` is **unpriced** and shows `?`, never `claude-fable-5`'s
-card.
+resolves to nothing, never to the shorter key's card. It is then priced only if a legacy branch
+applies (`opus`, `haiku`): `claude-fable-5-9` is **unpriced** and shows `?`.
 
 Every model id recorded on this host (44) resolves as before, except `claude-fable-5-2`, which
 moves from the `claude-fable-5` card to its own.

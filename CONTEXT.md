@@ -341,7 +341,7 @@ A model is **priced** when `isModelPriced` is true: a `MODEL_PRICING` entry reso
 first, so an id carrying both words — `deepseek-opus` — is unpriced, matching the branch it
 actually reaches. Everything else is **unpriced** — its cost is a fallback figure,
 marked `?` in the per-model table and announced once per run on stderr. A **sibling guess** is
-NOT priced: a DeepSeek id that matches no registry key is costed by borrowing the nearest
+NOT priced: a DeepSeek id the registry resolves to no entry is costed by borrowing the nearest
 sibling's card, and that was called priced until #22 B, which suppressed the warning for
 exactly the models it exists for (a model newer than the registry). `describeFallbackPricing`
 names which fallback a given unpriced model took, so the warning and the legend never claim a

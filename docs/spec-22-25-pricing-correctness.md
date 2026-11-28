@@ -79,7 +79,7 @@ id by borrowing a sibling registry entry, which the code's own comment calls a
 *Guess*; the defect is that the guess was silent.
 
 **Change.** `isModelPriced` no longer answers *true* for a bare `deepseek`
-substring. It is true only when a registry key matches, or when a legacy
+substring. It is true only when the registry resolves the id, or when a legacy
 hardcoded branch in `calculateClaudeCost` really exists (`haiku`, `opus`) — and
 it asks in **`calculateClaudeCost`'s own order, `deepseek` first**, so an id
 carrying both words (`deepseek-opus`) is unpriced, matching the branch it

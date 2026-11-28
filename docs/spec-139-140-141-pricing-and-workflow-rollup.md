@@ -43,7 +43,7 @@ $2.00/$10.00/$0.20/$2.50 for interactions timestamped before 2026-09-01T00:00:00
 Notes:
 - `lookupModelPricing` fuzzy-matches by substring, so dated IDs
   (`claude-haiku-4-5-20251001`) resolve via their alias key. A point release (`-` and one or
-  two digits after the key) does not, and is unpriced.
+  two digits after the key) does not resolve to that key.
 - ~~Existing registry cache-write handling (`cw1h` billed at 2× the 5m rate) is correct
   for Anthropic and is reused as-is.~~ **Wrong — see Errata (#146) below.** The API rule
   is 1h write = 2× *base input* ($20/MTok on Fable), not 2× the 5m rate ($25/MTok).
@@ -74,7 +74,7 @@ Notes:
      originally suggested** — wtft is its own tool now, not a princess-pi-tools
      one, so the deviation above no longer holds.
 2. **Warn on unpriced models.** New `isModelPriced(model): boolean` in `wtft-cost.ts` —
-   true when the (user-merged) registry fuzzy-matches or a legacy hardcoded rate branch
+   true when the (user-merged) registry resolves the id or a legacy hardcoded rate branch
    (`haiku`/`opus`) applies. (`deepseek` was on that list until #22 B; it named a
    sibling-borrowing GUESS rather than a real branch, which suppressed this warning for
    exactly the models it exists for — see `spec-22-25-pricing-correctness.md`.) The CLI

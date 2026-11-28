@@ -10,7 +10,7 @@ import { spawnWtftDaemon, isEmojiDisabled } from "../wtft-cli-shared.js";
 import { askedOf, chartLines } from "../chart-call.js";
 import type { WtftCliOptions } from "../wtft-cli-shared.js";
 import { EXIT_PROVISIONAL } from "./exit-codes.js";
-import { reapLogPath } from "../daemon-log.js";
+import { takeReapWarnings } from "../daemon-log.js";
 
 function collectUnpricedModels(interactions: Interaction[]): string[] {
 	const seen = new Set<string>();
@@ -45,29 +45,16 @@ function describeProvisionalRemedy(provisional: { reason: string | null }, tagPa
 }
 
 function showReapWarnings() {
-  const WARN_LOG = reapLogPath();
-  try {
-    if (!fs.existsSync(WARN_LOG)) return;
-    const content = fs.readFileSync(WARN_LOG, "utf8").trim();
-    if (!content) return;
-    const lines = content.split("\n");
-    const oneHourAgo = Date.now() - 3600000;
-    const recent = lines.filter(l => {
-      const m = l.match(/^\[([^\]]+)\]/);
-      if (!m) return false;
-      const ts = Date.parse(m[1]);
-      return !isNaN(ts) && ts > oneHourAgo;
-    });
-    if (recent.length === 0) return;
-    console.error("\x1b[33m\n┌─ wtft reap warnings ────────────────────────────────\x1b[0m");
-    for (const line of recent) {
-      const isKilled = line.includes("KILLED");
-      const prefix = isKilled ? "\x1b[31m" : "\x1b[33m";
-      console.error(`${prefix}│ ${line}\x1b[0m`);
-    }
-    console.error("\x1b[33m└──────────────────────────────────────────────────────\x1b[0m\n");
-    try { fs.truncateSync(WARN_LOG, 0); } catch (_) {}
-  } catch (_) {}
+  let recent: string[];
+  try { recent = takeReapWarnings(); } catch (_) { return; }
+  if (recent.length === 0) return;
+  console.error("\x1b[33m\n┌─ wtft reap warnings ────────────────────────────────\x1b[0m");
+  for (const line of recent) {
+    const isKilled = line.includes("KILLED");
+    const prefix = isKilled ? "\x1b[31m" : "\x1b[33m";
+    console.error(`${prefix}│ ${line}\x1b[0m`);
+  }
+  console.error("\x1b[33m└──────────────────────────────────────────────────────\x1b[0m\n");
 }
 
 /** One report: spawn the daemon, read its tag, and print the chart, `--tokens` or `--json`. */

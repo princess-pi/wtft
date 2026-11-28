@@ -1,6 +1,6 @@
 import * as assert from "node:assert";
 import { describe, it } from "node:test";
-import { calculateClaudeCost, isModelPriced, lookupModelPricing } from "../extensions/lib/wtft-cost.ts";
+import { calculateClaudeCost, isModelPriced, isPointRelease, lookupModelPricing } from "../extensions/lib/wtft-cost.ts";
 
 const MTOK = 1_000_000;
 
@@ -27,4 +27,17 @@ describe("Fable 5.2 / Mythos 5.2 rows, and a point release never borrows its par
 		assert.deepStrictEqual(lookupModelPricing("us.anthropic.claude-fable-5-2"), lookupModelPricing("claude-fable-5-2"));
 		assert.deepStrictEqual(lookupModelPricing("claude-fable-5-2[1m]"), lookupModelPricing("claude-fable-5-2"));
 	});
+});
+
+describe("an opus or haiku point release takes no family card", () => {
+	for (const model of ["claude-opus-5-6", "claude-haiku-4-5-1", "claude-opus-4-10"]) {
+		it(`${model} is unpriced at the default $3 input`, () => {
+			assert.ok(isPointRelease(model), "precondition: a point release");
+			assert.strictEqual(isModelPriced(model), false);
+			assert.strictEqual(calculateClaudeCost(model, { input_tokens: MTOK }), 3);
+		});
+	}
+	for (const model of ["claude-opus-4-1", "claude-opus-4-1-20250805", "claude-3-opus-20240229"]) {
+		it(`${model} is not a point release`, () => assert.strictEqual(isPointRelease(model), false));
+	}
 });

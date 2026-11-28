@@ -384,7 +384,7 @@ export function isModelPriced(model: string): boolean {
 	if (!model) return false;
 	if (lookupModelPricing(model)) return true;
 	const m = model.toLowerCase();
-	if (m.includes("deepseek")) return false;
+	if (m.includes("deepseek") || isPointRelease(m)) return false;
 	return m.includes("haiku") || m.includes("opus");
 }
 
@@ -408,8 +408,9 @@ export function describeFallbackPricing(model: string): string {
 
 /**
  *
- * Two rules, in order: an EXACT (lower-cased, trimmed) key wins outright;
- * otherwise the LONGEST registry key that is a substring of the ID wins.
+ * Three rules, in order: an EXACT (lower-cased, trimmed) key wins outright;
+ * otherwise the LONGEST registry key that is a substring of the ID wins, unless
+ * the ID is a point release of it (see isPointRelease), which resolves to null.
  * Longest-first is load-bearing, not a tidiness preference — `deepseek-v4-flash`
  * is a substring of `deepseek-v4-flash-vision-exp`, so insertion order would
  * otherwise decide which card the longer model is priced with.
@@ -421,14 +422,26 @@ export function lookupModelPricing(model: string): ModelPricing | null {
 	if (MODEL_PRICING[m]) return MODEL_PRICING[m];
 	// Fuzzy: the model ID contains a registry key (a provider prefix, a date
 	// suffix). LONGEST KEY WINS.
+	const hit = longestKeyIn(m);
+	return hit && !hit.pointRelease ? MODEL_PRICING[hit.key] : null;
+}
+
+function longestKeyIn(m: string): { key: string; pointRelease: boolean } | null {
 	const keysLongestFirst = Object.keys(MODEL_PRICING).sort((a, b) => b.length - a.length);
 	for (const key of keysLongestFirst) {
 		const at = m.indexOf(key);
 		if (at < 0) continue;
-		if (/^-\d{1,2}(?!\d)/.test(m.slice(at + key.length))) return null;
-		return MODEL_PRICING[key];
+		return { key, pointRelease: /^(-\d{1,2}(?!\d)|\d)/.test(m.slice(at + key.length)) };
 	}
 	return null;
+}
+
+/** True when the longest registry key inside `model` is followed by a release number
+ *  (`claude-opus-5-6`, `claude-opus-4-10`): a model the registry has no row for, which no
+ *  family card prices. */
+export function isPointRelease(model: string): boolean {
+	const m = (model || "").toLowerCase().trim();
+	return !MODEL_PRICING[m] && (longestKeyIn(m)?.pointRelease ?? false);
 }
 
 /**
@@ -508,6 +521,7 @@ export function calculateClaudeCost(model: string, usage: any, timestamp?: numbe
 		outputPrice = rates.output * peak;
 		cacheReadPrice = rates.cacheRead * peak;
 		cacheWritePrice = 0;
+	} else if (isPointRelease(m)) {
 	} else if (m.includes("haiku")) {
 		inputPrice = 1.00;
 		outputPrice = 5.00;

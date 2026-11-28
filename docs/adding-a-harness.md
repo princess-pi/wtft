@@ -159,7 +159,7 @@ interface HarnessParseAdapter {
 }
 ```
 
-This is **schema knowledge only**: translate field locations and field names. wtft bills
+Translate field locations and field names. wtft bills
 `reasoning_tokens` on top of `output_tokens`, so when the harness's output count already holds
 reasoning, the adapter subtracts it, as Pi's does.
 

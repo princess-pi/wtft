@@ -23,12 +23,13 @@ The 1h write is $16, which `calculateClaudeCost` derives as `2 × input`.
 
 `lookupModelPricing`'s fuzzy step still finds a key inside a longer id: a provider prefix
 (`us.anthropic.claude-fable-5-2`), a date suffix (`claude-fable-5-2-20261101`), a `[1m]` suffix.
-A key followed by `-` and one or two digits is a point release the registry has no row for, and
-resolves to nothing, never to the shorter key's card. It is then priced only if a legacy branch
-applies (`opus`, `haiku`): `claude-fable-5-9` is **unpriced** and shows `?`.
+A key followed by `-` and one or two digits, or by another digit, is a point release the registry
+has no row for (`isPointRelease`). It resolves to nothing, no legacy `opus`/`haiku` branch prices
+it, and it is **unpriced**: `claude-fable-5-9`, `claude-opus-5-6` and `claude-opus-4-10` show `?`
+at the default rates.
 
-Every model id recorded on this host (44) resolves as before, except `claude-fable-5-2`, which
-moves from the `claude-fable-5` card to its own.
+No model id recorded on this host is a point release; `claude-fable-5-2` moves from the
+`claude-fable-5` card to its own.
 
 ## 2. A folded child's server-tool fees reach the parent's total
 
@@ -53,5 +54,6 @@ equals Pi's `totalTokens`.
 - `tests/wtft-561-pi-reasoning-once.test.ts`: a real Pi record (input 16358, output 93 holding
   12 reasoning) prices as input + 93 output; its token total is 16451.
 - `research/561-pi-native-cost-check/pi-corpus.ts`: every native-priced Pi turn on a priced
-  model, priced by wtft with the native cost zeroed. Within 1% of Pi rose from 136 to 375 of
-  7738. The rest sit at fixed ratios: https://github.com/princess-pi/wtft/issues/575.
+  model, priced by wtft with the native cost zeroed, and the share within 1% of Pi's own figure.
+  The share rises with this fix; the turns that stay apart sit at fixed ratios:
+  https://github.com/princess-pi/wtft/issues/575.

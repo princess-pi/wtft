@@ -1,4 +1,4 @@
-// usage: bun reader-total.ts <tag path>: the CLI's own read + dedup, as report.ts does it
+// usage: bun reader-total.ts <tag path>
 import { readTagFileWithVerdict } from "../../extensions/lib/wtft-daemon-lib.ts";
 import { deduplicateInteractions } from "../../extensions/lib/wtft-parser.ts";
 const r = readTagFileWithVerdict(process.argv[2]);

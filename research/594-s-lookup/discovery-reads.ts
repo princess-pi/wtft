@@ -1,5 +1,5 @@
-// Leads 5 and 6: bytes/files read by session discovery on this host's real trees (read-only).
-// usage: bun lead56.ts <case>   cases: pi-legacy | pi-worktrees | pi-worktree | auto-legacy | cc-legacy
+// usage: bun discovery-reads.ts <case> [target|none] [20m|1h|1d|1w|all]
+//   cases: pi-legacy | pi-worktrees | pi-worktree | pi-worktrees-20m | auto-legacy | auto-all | cc-legacy
 const W = new URL("../../extensions/lib", import.meta.url).pathname;
 const H = await import(W + "/harness/session-cwd.ts");
 const { discoverSessions } = await import(W + "/session-selector.ts");
@@ -16,4 +16,3 @@ const found = discoverSessions(harness, target, opts);
 const ms = performance.now() - t0;
 console.log(JSON.stringify({ case: c, harness, target, candidates: found.length, ms: Math.round(ms),
 	tailReads: H.getCwdReadCount(), tailMB: +(H.getCwdBytesRead() / 1e6).toFixed(1), claudeDirWalks: H.getDirWalkCount() }));
-// argv[4]: optional picker window label (20m|1h|1d|1w|all) overriding the case's windowMs, for pi-worktrees sweeps.

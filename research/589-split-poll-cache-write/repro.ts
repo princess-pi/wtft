@@ -52,7 +52,6 @@ function run(name: string, prefix: string, lineA: string, lineB: string) {
 	console.log(`  daemon, two reads   $${res.twoReads.sum.toFixed(6)}  ${res.twoReads.lines} tag lines  ${JSON.stringify(res.twoReads.rows)}`);
 }
 
-// 1: plain turn, same usage on both lines
 const u1 = { input: 3, output: 10, cr: 20_000, cw: 5_000 };
 run("plain-5m", user(T0), asst("m1", T0 + 1000, u1, "a"), asst("m1", T0 + 1001, { ...u1, output: 400 }, "b"));
 run("plain-1h", user(T0), asst("m1", T0 + 1000, { ...u1, cw1h: 5_000 }, "a"), asst("m1", T0 + 1001, { ...u1, cw1h: 5_000, output: 400 }, "b"));

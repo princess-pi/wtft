@@ -5,7 +5,8 @@ set -u
 D=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$D/../.." && pwd)
 V=$(sed -n 's/.*WTFT_TAGGER_VERSION = "\(.*\)".*/\1/p' "$REPO/extensions/lib/wtft-tagger-version.ts")
 MODE=$1 TMPS=$2 DELAY=$3 N=$4 MORE=${5:-0}
-SB=$(mktemp -d "${TMPDIR:-/tmp}/wtft-repro-XXXX"); mkdir -p $SB/{tmpA,tmpB,state,config,claude,pi,sessions/wtft-tags}
+case $MODE/$TMPS in older/same|older/diff|none/same|none/diff) ;; *) echo "usage: two-daemons.sh <older|none> <same|diff> <delay_b_s> <n_turns> [append_turns]" >&2; exit 2;; esac
+SB=$(mktemp -d "${TMPDIR:-/tmp}/wtft-repro-XXXX") || exit 1; mkdir -p $SB/{tmpA,tmpB,state,config,claude,pi,sessions/wtft-tags}
 S=$SB/sessions/aaaaaaaa-0000-4000-8000-000000000001.jsonl
 python3 $D/mk-transcript.py $S $N
 [ "$MODE" = older ] && echo '{"_hb":{"first":1,"last":1}}' > $SB/sessions/wtft-tags/$(basename $S).wtft-tag.v2.19.0.jsonl

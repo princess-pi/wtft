@@ -5,7 +5,8 @@ set -u
 D=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$D/../.." && pwd)
 V=$(sed -n 's/.*WTFT_TAGGER_VERSION = "\(.*\)".*/\1/p' "$REPO/extensions/lib/wtft-tagger-version.ts")
 TMPS=$1 N=$2 MORE=$3
-SB=$(mktemp -d "${TMPDIR:-/tmp}/wtft-repro-XXXX"); mkdir -p $SB/{tmpA,tmpB,state,config,pi,claude/-proj}
+case $TMPS in same|diff) ;; *) echo "usage: two-harness.sh <same|diff> <n_turns> <append_turns>" >&2; exit 2;; esac
+SB=$(mktemp -d "${TMPDIR:-/tmp}/wtft-repro-XXXX") || exit 1; mkdir -p $SB/{tmpA,tmpB,state,config,pi,claude/-proj}
 S=$SB/claude/-proj/bbbbbbbb-0000-4000-8000-000000000001.jsonl
 python3 $D/mk-transcript.py $S $N
 TB=$SB/tmpA; [ "$TMPS" = diff ] && TB=$SB/tmpB

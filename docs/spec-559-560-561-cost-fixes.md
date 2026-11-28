@@ -1,6 +1,7 @@
 # Spec 559 / 560 / 561 — three ways a turn was mispriced
 
 Module: extensions/lib/wtft-cost.ts
+Also: extensions/lib/wtft-parser.ts (§2), extensions/lib/harness/pi/parse.ts (§3)
 
 **State:** Code and Spec Approved
 
@@ -33,8 +34,7 @@ moves from the `claude-fable-5` card to its own.
 
 A `claude -p` child folded into a parent turn adds its web-search and web-fetch fees to the
 fold share's `costUsd`, so they reach the parent's total once and land in the spawning turn's
-category, not the `web` row. The spawn tree subtracts the same share when the child is also
-reached through the ledger.
+category, not the `web` row. A child also reached through the ledger is still counted once.
 
 ## 3. A Pi turn's reasoning counts once
 

@@ -444,7 +444,7 @@ current branch's checkout (`Ctrl+B`), or all projects (`Ctrl+A`/`Tab`) — filte
 by an ambiguous `-s` starts at window `all`. `docs/spec-89-scoped-picker.md` is the contract.
 Each row's cost and `(Nt)` count come from the session's tag file through the same parse as the
 report (current generation, collapsed by id): every turn record, folded child lines included,
-summed over `c` — the self scope, without server-tool cost or ledger descendants. The picker
+summed over `c` — the self scope, without ledger descendants. The picker
 locates the tag itself — current version, else the highest version number, no sibling-project
 lookup — so a moved session's tag reads `unknown` and the transcript's size here while the report prices it.
 A stale tag is priced from its own lines and marked `v<N>`.

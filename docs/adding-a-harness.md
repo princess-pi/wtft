@@ -159,8 +159,9 @@ interface HarnessParseAdapter {
 }
 ```
 
-This is **schema knowledge only**. Translate field locations and field names; do not
-compute anything.
+This is **schema knowledge only**: translate field locations and field names. wtft bills
+`reasoning_tokens` on top of `output_tokens`, so when the harness's output count already holds
+reasoning, the adapter subtracts it, as Pi's does.
 
 - `matchAssistant` — return `null` unless this entry is your harness's assistant turn.
   Fill `usage` with Anthropic-compat names, and set `nativeCost` only if your harness

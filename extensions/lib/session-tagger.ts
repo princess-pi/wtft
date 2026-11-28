@@ -89,6 +89,8 @@ export interface TaggerState {
 	streamState: ParseStreamState;
 	stampInterruptOnPending: boolean;
 	prevCtxTokens: number;
+	/** The last main-chain message read: a later poll's copy of it is split as its first copy was. */
+	lastMessage: { id: string; prevCtx: number; afterCompaction: boolean } | null;
 	sessionIno: number;
 	pendingClaudeCommands: PendingItem[];
 	discoveredClaudeFiles: Set<string>;
@@ -199,6 +201,7 @@ export function newTaggerState(sessionPath: string, tagPath: string): TaggerStat
 		streamState: newParseStreamState(),
 		stampInterruptOnPending: false,
 		prevCtxTokens: 0,
+		lastMessage: null,
 		sessionIno: -1,
 		pendingClaudeCommands: [],
 		discoveredClaudeFiles: new Set(),
@@ -302,6 +305,7 @@ function parseNewLines(state: TaggerState, world: World, out: Out, now: number):
 			state.pendingFragment = Buffer.alloc(0);
 			state.streamState = newParseStreamState();
 			state.prevCtxTokens = 0;
+			state.lastMessage = null;
 			state.pendingItems = [];
 			for (const item of state.pendingClaudeCommands) {
 				out.records += JSON.stringify({ _meta: { spawnSettled: spawnKey(item.interaction) } }) + "\n";
@@ -407,7 +411,18 @@ export function readSession(state: TaggerState, world: World): { records: string
 	}
 	const newInteractions = deduplicateInteractions(rawInteractions);
 	for (const interaction of newInteractions) {
-		state.pendingItems.push({ interaction, prevCtx: state.prevCtxTokens });
+		let prevCtx = state.prevCtxTokens;
+		if (!interaction.isSidechain && interaction.messageId) {
+			const last = state.lastMessage;
+			if (last?.id === interaction.messageId) {
+				prevCtx = last.prevCtx;
+				last.afterCompaction ||= !!interaction.afterCompaction;
+				interaction.afterCompaction = last.afterCompaction;
+			} else {
+				state.lastMessage = { id: interaction.messageId, prevCtx, afterCompaction: !!interaction.afterCompaction };
+			}
+		}
+		state.pendingItems.push({ interaction, prevCtx });
 		if (!interaction.isSidechain) {
 			state.prevCtxTokens = interaction.inputTokens + interaction.cacheReadTokens + interaction.cacheWriteTokens;
 		}

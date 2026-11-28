@@ -54,7 +54,7 @@ export async function selectSession(opts: WtftCliOptions): Promise<string> {
 	};
 
 	if (opts.targetSession) {
-		if (fs.existsSync(opts.targetSession)) {
+		if (fs.statSync(opts.targetSession, { throwIfNoEntry: false })?.isFile()) {
 			finalSessionPath = opts.targetSession;
 		} else if (isPendingSessionPath(opts.targetSession)) {
 			finalSessionPath = opts.targetSession;

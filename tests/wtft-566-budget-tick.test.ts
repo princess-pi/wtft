@@ -8,7 +8,7 @@ describe("token-budget tick", () => {
 		assert.strictEqual(parseIntervalToMs("2s"), 2000);
 		assert.strictEqual(parseIntervalToMs("3"), 3000);
 	});
-	it("falls back to 1000 ms for zero, negative or non-numeric input", () => {
-		for (const bad of ["0", "0ms", "0s", "-1", "-5ms", "abc", ""]) assert.strictEqual(parseIntervalToMs(bad), 1000, bad);
+	it("falls back to 1000 ms for zero, negative, non-numeric or past-the-timer-limit input", () => {
+		for (const bad of ["0", "0ms", "0s", "-1", "-5ms", "abc", "", "3000000"]) assert.strictEqual(parseIntervalToMs(bad), 1000, bad);
 	});
 });

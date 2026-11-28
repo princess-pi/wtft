@@ -18,7 +18,7 @@ and `findSiblingTagPath()`, which treats `dirname(dirname(sessionPath))` as the 
 and searches every sibling directory for a tag file matching that basename.
 
 Both are correct for a real transcript at `~/.claude/projects/<slug>/<uuid>.jsonl`. Neither is
-correct for an arbitrary path — and `wtft -s <path>` accepts any path.
+correct for an arbitrary path — and `wtft -s <path>` accepts any regular file.
 
 ### Measured
 

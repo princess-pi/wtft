@@ -16,16 +16,17 @@ const line = (n: number, ts: number) => serializeSpawnRecord(rec(n, ts)) + "\n";
 function fresh(): string {
 	return path.join(fs.mkdtempSync(path.join(os.tmpdir(), "wtft-558-")), "spawns.jsonl");
 }
-const children = (file: string) => (readSpawnLedger(file).childrenOf.get(PARENT) ?? []).map(e => e.child).sort();
+const children = (file: string, now: number = T) => (readSpawnLedger(file, now).childrenOf.get(PARENT) ?? []).map(e => e.child).sort();
 const archives = (file: string) => fs.readdirSync(path.dirname(file)).filter(n => n !== "spawns.jsonl").sort();
 
 describe("the spawn ledger keeps at least 100 days and drops older records by itself", () => {
-	it("a live file whose first record is old is archived by rename, and still read", () => {
+	it("the Closer: records 200 and 1 days old read back only the 1-day one after the next spawn-record", () => {
 		const file = fresh();
 		fs.writeFileSync(file, line(1, daysAgo(200)) + line(2, daysAgo(1)));
+		assert.deepStrictEqual(children(file, daysAgo(199)), [child(1), child(2)], "precondition: both read when both are in the window");
 		appendSpawnRecord(rec(3, T), file);
 		assert.deepStrictEqual(archives(file), ["spawns.2026-11-28.jsonl"]);
-		assert.deepStrictEqual(children(file), [child(1), child(2), child(3)]);
+		assert.deepStrictEqual(children(file), [child(2), child(3)]);
 	});
 
 	it("an archive older than the retention is deleted on the next append; a younger one stays", () => {
@@ -34,8 +35,8 @@ describe("the spawn ledger keeps at least 100 days and drops older records by it
 		const old = new Date(daysAgo(LEDGER_RETENTION_DAYS + 1)).toISOString().slice(0, 10);
 		const kept = new Date(daysAgo(LEDGER_RETENTION_DAYS - 1)).toISOString().slice(0, 10);
 		fs.writeFileSync(path.join(dir, `spawns.${old}.jsonl`), line(1, daysAgo(200)));
-		fs.writeFileSync(path.join(dir, `spawns.${kept}.jsonl`), line(2, daysAgo(105)));
-		assert.deepStrictEqual(children(file), [child(1), child(2)], "precondition: both archives are read");
+		fs.writeFileSync(path.join(dir, `spawns.${kept}.jsonl`), line(2, daysAgo(99)));
+		assert.deepStrictEqual(children(file, daysAgo(150)), [child(1), child(2)], "precondition: both archives are read");
 		appendSpawnRecord(rec(3, T), file);
 		assert.deepStrictEqual(archives(file), [`spawns.${kept}.jsonl`]);
 		assert.deepStrictEqual(children(file), [child(2), child(3)]);
@@ -63,9 +64,9 @@ describe("an archive is parsed once per process", () => {
 		const file = fresh();
 		fs.writeFileSync(path.join(path.dirname(file), "spawns.2026-11-20.jsonl"), line(1, daysAgo(10)));
 		fs.writeFileSync(file, line(2, daysAgo(1)));
-		const first = readSpawnLedger(file).childrenOf.get(PARENT)!;
+		const first = readSpawnLedger(file, T).childrenOf.get(PARENT)!;
 		fs.appendFileSync(file, line(3, daysAgo(0)));
-		const second = readSpawnLedger(file).childrenOf.get(PARENT)!;
+		const second = readSpawnLedger(file, T).childrenOf.get(PARENT)!;
 		assert.strictEqual(second[0], first[0], "the archive's edge object is the cached one");
 		assert.deepStrictEqual(second.map(e => e.child), [child(1), child(2), child(3)]);
 	});

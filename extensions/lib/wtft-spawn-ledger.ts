@@ -237,7 +237,7 @@ export const MAX_LEDGER_BYTES = 64 * 1024 * 1024;
  *   - TOCTOU: a ledger growing between the two is read IN FULL however large
  *     it got, so the advertised refusal would not hold.
  *   - A FIFO at the ledger path blocks forever on `readFileSync`. */
-function readLedgerText(file: string, limit: number = MAX_LEDGER_BYTES): string | null {
+function readLedgerText(file: string, limit: number = MAX_LEDGER_BYTES): { text: string; bytes: number } | null {
 	let fd: number;
 	try {
 		fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
@@ -253,7 +253,7 @@ function readLedgerText(file: string, limit: number = MAX_LEDGER_BYTES): string 
 			throw new Error(`spawn ledger is not a regular file (${file}) — a FIFO, device or directory here cannot be read as a ledger, and reading it could block the report forever`);
 		}
 		if (stat.size > limit) {
-			throw new Error(`spawn ledger and its archives are over the ${MAX_LEDGER_BYTES}-byte limit at ${file} — prune it, oldest archive first; reading part of it would drop edges without saying which`);
+			throw new Error(`spawn ledger and its archives are over the ${MAX_LEDGER_BYTES}-byte limit at ${file} — reading part of it would drop edges without saying which`);
 		}
 		// Bounded by the size we just verified on this descriptor. A concurrent
 		// append lands past it and is simply not in this snapshot.
@@ -264,7 +264,7 @@ function readLedgerText(file: string, limit: number = MAX_LEDGER_BYTES): string 
 			if (n === 0) break;   // truncated under us; the snapshot is what we got
 			read += n;
 		}
-		return buf.subarray(0, read).toString("utf8");
+		return { text: buf.subarray(0, read).toString("utf8"), bytes: read };
 	} finally {
 		fs.closeSync(fd);
 	}
@@ -276,28 +276,32 @@ function readLedgerText(file: string, limit: number = MAX_LEDGER_BYTES): string 
  * shaped is skipped AND COUNTED. (A blank line is skipped and NOT counted — it
  * is whitespace, not a failed record.)
  */
-export function readSpawnLedger(file: string = spawnLedgerPath()): SpawnLedger {
-	const childrenOf = new Map<string, SpawnEdge[]>();
-	let malformedLines = 0;
-	let budget = MAX_LEDGER_BYTES;
-	const archives = ledgerArchives(file).map(a => a.path);
-	for (const cached of archiveCache.keys()) if (path.dirname(cached) === path.dirname(file) && !archives.includes(cached)) archiveCache.delete(cached);
-	for (const part of [...archives, file]) {
-		const parsed = readLedgerPart(part, budget, part !== file);
-		if (!parsed) continue;
-		budget -= parsed.bytes;
-		malformedLines += parsed.malformedLines;
-		for (const edge of parsed.edges) {
-			const list = childrenOf.get(edge.parent);
-			if (list) list.push(edge); else childrenOf.set(edge.parent, [edge]);
+export function readSpawnLedger(file: string = spawnLedgerPath(), nowMs: number = Date.now()): SpawnLedger {
+	const oldest = new Date(nowMs - LEDGER_RETENTION_DAYS * DAY_MS).toISOString();
+	for (let attempt = 0; ; attempt++) {
+		const childrenOf = new Map<string, SpawnEdge[]>();
+		let malformedLines = 0;
+		let budget = MAX_LEDGER_BYTES;
+		const archives = ledgerArchives(file).map(a => a.path);
+		for (const cached of archiveCache.keys()) if (path.dirname(cached) === path.dirname(file) && !archives.includes(cached)) archiveCache.delete(cached);
+		for (const part of [...archives, file]) {
+			const parsed = readLedgerPart(part, budget, part !== file);
+			if (!parsed) continue;
+			budget -= parsed.bytes;
+			malformedLines += parsed.malformedLines;
+			for (const edge of parsed.edges) {
+				if (edge.ts < oldest) continue;
+				const list = childrenOf.get(edge.parent);
+				if (list) list.push(edge); else childrenOf.set(edge.parent, [edge]);
+			}
 		}
+		const rotated = ledgerArchives(file).map(a => a.path).join("\n") !== archives.join("\n");
+		if (!rotated || attempt > 0) return { childrenOf, malformedLines };
 	}
-	return { childrenOf, malformedLines };
 }
 
 interface LedgerPart { stamp: string; bytes: number; edges: SpawnEdge[]; malformedLines: number }
 
-/** Archives never change once renamed, so their parse is kept for the life of the process. */
 const archiveCache = new Map<string, LedgerPart>();
 
 function readLedgerPart(file: string, budget: number, archive: boolean): LedgerPart | null {
@@ -307,9 +311,10 @@ function readLedgerPart(file: string, budget: number, archive: boolean): LedgerP
 		if (st && hit && hit.stamp === `${st.size}:${st.mtimeMs}:${st.ino}` && hit.bytes <= budget) return hit;
 	}
 	const st = archive ? fs.statSync(file, { throwIfNoEntry: false }) : undefined;
-	const text = readLedgerText(file, budget);
-	if (text === null) return null;
-	const part: LedgerPart = { stamp: st ? `${st.size}:${st.mtimeMs}:${st.ino}` : "", bytes: Buffer.byteLength(text, "utf8"), edges: [], malformedLines: 0 };
+	const read = readLedgerText(file, budget);
+	if (read === null) return null;
+	const text = read.text;
+	const part: LedgerPart = { stamp: st ? `${st.size}:${st.mtimeMs}:${st.ino}` : "", bytes: read.bytes, edges: [], malformedLines: 0 };
 	for (const line of text.split("\n")) {
 		const raw = line.trim();
 		if (!raw) continue;

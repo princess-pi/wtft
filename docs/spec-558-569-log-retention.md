@@ -7,7 +7,7 @@ Vocabulary: `CONTEXT.md` (Spawn ledger, Daemon).
 ## 1. Spawn ledger
 
 - **Archive.** `appendSpawnRecord` reads the first line of the ledger before it appends. When that
-  record's `ts` is more than a few days older than the new record's, or the line is not a record
+  record's `ts` is more than `ROTATE_AFTER_DAYS` older than the new record's, or the line is not a record
   (a fragment, no `ts`), the ledger is linked to
   `spawns.<YYYY-MM-DD>.jsonl` (the new record's day) and unlinked, and the new record starts a new
   ledger. The link is exclusive: a second appender racing the first finds the archive already
@@ -15,13 +15,16 @@ Vocabulary: `CONTEXT.md` (Spawn ledger, Daemon).
 - **Retention.** The same append deletes every archive named more than `LEDGER_RETENTION_DAYS`
   (100) days before the new record. No record in an archive is newer than the day it is named for, so
   every record of the last 100 days is kept.
-- **Read.** `readSpawnLedger` reads the archives oldest first, then the ledger, as one ledger. The
+- **Read.** `readSpawnLedger` reads the archives oldest first, then the ledger, as one ledger,
+  and skips every record more than `LEDGER_RETENTION_DAYS` old: an archive outlives its oldest
+  records by up to `ROTATE_AFTER_DAYS`, and none of them is read. A rotation that lands during the
+  read is caught by listing the archives again; the read then runs once more. The
   size limit covers all of them together; over it, the read is refused as before
   (`docs/spec-116-spawn-ledger.md`). An archive's parse is kept in the process and reused while its
   size, mtime and inode are unchanged, and dropped once the archive is gone, so `--watch` and the
   Pi widget re-parse only the ledger.
 - **Upgrade.** An existing single-file ledger is archived by the same rule, on the first append
-  after the upgrade once its first record is a few days old.
+  after the upgrade once its first record is `ROTATE_AFTER_DAYS` old.
 
 Measured on this host: 100 days of spawns is about 18 MB; a cold read of the 14 MB ledger takes
 about 180 ms.
@@ -52,7 +55,7 @@ about 180 ms.
 
 ## 4. Tests
 
-- `tests/wtft-558-ledger-retention.test.ts`: archive by link, prune past 100 days, in-place
+- `tests/wtft-558-ledger-retention.test.ts`: the Closer (a 200-day record is not read after the next append), prune past 100 days, in-place
   append, a read past the old 8 MiB limit, the archive parse cache.
 - `tests/wtft-569-reap-log.test.ts`: last hour only, shown once, 100-day retention, a line appended
   after the take survives.

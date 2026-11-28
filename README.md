@@ -291,7 +291,7 @@ One append-only line in `$XDG_STATE_HOME/wtft/spawns.jsonl`
 (`~/.local/state/wtft/spawns.jsonl` by default), written with a single `write(2)`
 so concurrent spawners cannot interleave. Each text field is capped at 512 bytes
 and the whole line at 4 KiB, which is what keeps that one write one write. The
-file is archived beside itself as `spawns.<YYYY-MM-DD>.jsonl` every few days and
+file is archived beside itself as `spawns.<YYYY-MM-DD>.jsonl` every week or two and
 archives past 100 days are deleted, so at least 100 days of edges are kept.
 Exit **2** is a bad call — a missing or unknown flag, a flag with no value (a
 bare `--label --json` is refused rather than recording the label `--json`), a

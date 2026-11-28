@@ -30,7 +30,7 @@ expects, or carries a key that no file here has. When that happens:
 1. Find a recent sidecar of the new shape: any `agent-*.meta.json` under `~/.claude/projects` whose keys
    include the new one. This repo is public: when the only sidecar of that shape comes from a repo
    that may be a client's, keep its keys and key order, and give every string value other than
-   `agentType`, `model` and `requestShape` a placeholder, and the agent id in the file name too.
+   `agentType`, `model`, `pickedEffortModel` and `requestShape` a placeholder, and the agent id in the file name too.
 2. Copy it here, add a row to the table, update the capture line above, and add its name to
    `CORPUS` in the test, in sorted order. A key the reader does not use goes in the test's `IGNORED`
    list; a key it reads goes in `OPTIONAL_CARRIED` and in `parseSubagentMeta`, then run `bun run build`, since the test reads the built bundle.

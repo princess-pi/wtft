@@ -73,6 +73,12 @@ timers.
   clean pass stamps swept. A resume never treats `""` as a child. `claude -p` and subagent
   transcripts the old turns spawned stay counted: they are still on disk as this session's
   children, and discovery would read them again.
+- **A message read across two polls is split as its first copy was.** Claude Code writes one
+  message as several lines sharing its id. When a later poll reads another copy of the last
+  main-chain message, that copy is classified against the context before the message, and keeps
+  the first copy's after-compaction stamp. So the tag's total matches a full parse of the same
+  transcript, wherever the poll boundaries fall. A daemon restart between the copies starts with
+  no record of the first.
 - **A registered `claude -p` child that is gone from disk is gone, not a failed read.** Gone means
   a missing file or directory; any other stat error is a failed poll, warned once, which withholds
   the sweep. The scan skips a gone child, writes the turn it held under the source its earlier
@@ -95,6 +101,9 @@ timers.
   - **M** a moved session's same-directory `claude -p` child keeps its source;
   - **R** restart, fold, gone-child and lookup-merge sequences;
   - **W** an unreadable transcript warns once and clears when the read succeeds.
+- `tests/wtft-589-split-poll-cache-write.test.ts`: a message whose lines land in two polls totals
+  what a full parse totals, for a first turn with a large cache write and the turn after a
+  `/compact`.
 - `tests/wtft-270-golden-tags.test.ts` runs the real daemon over the same corpus.
 
 ## 4. Related

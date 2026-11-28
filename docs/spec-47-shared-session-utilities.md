@@ -94,10 +94,10 @@ export function discoverSessions(
 
 /** Read the session's tag file (current version, else the highest version number on disk) →
  *  id-collapsed turn count + summed turn cost; with no tag, or one that cannot be read, the
- *  transcript's non-blank line count and no cost */
+ *  transcript's size in bytes from stat (the transcript is never read) and no cost */
 export function getSessionSummary(
   filePath: string
-): { turns: number; cost: number; tagVersion: string | null; rawLines: number | null };
+): { turns: number; cost: number; tagVersion: string | null; rawBytes: number | null };
 
 /** Interactive TTY picker (j/k or arrows, Enter, q/Ctrl+C); the caller guarantees a TTY (exit 10 otherwise) */
 export function selectSessionPrompt(

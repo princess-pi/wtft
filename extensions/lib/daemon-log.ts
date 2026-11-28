@@ -74,8 +74,8 @@ export function daemonStdio(file = daemonLogPath()): { stdio: StdioOptions; clos
 export const REAP_LOG_RETENTION_DAYS = 100;
 
 /** Takes the reap log by rename, so a daemon's later append starts a new one; returns its
- *  warnings from the last hour, files every line into the archive for its own day, and deletes
- *  archives past REAP_LOG_RETENTION_DAYS. */
+ *  warnings from the last hour, files its lines into daily archives, and deletes archives past
+ *  REAP_LOG_RETENTION_DAYS. */
 export function takeReapWarnings(nowMs: number = Date.now(), env: NodeJS.ProcessEnv = process.env): string[] {
 	const live = reapLogPath(env);
 	const dir = path.dirname(live);

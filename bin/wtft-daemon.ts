@@ -1573,7 +1573,7 @@ Environment:
                                then counts as running (default 1000)
   A *_MS value that is not all digits is ignored, and the default used.
   WTFT_CLAUDE_PROJECTS_DIR, WTFT_PI_SESSIONS_DIR: the harness roots (see --harness).
-  XDG_STATE_HOME: where wtft/daemon.log, wtft/reap.log and the daemon roster wtft/roster/<pid>.json live
+  XDG_STATE_HOME: where wtft/daemon.log, wtft/reap.log and its daily archives, and the daemon roster wtft/roster/<pid>.json live
                                (unset or empty: ~/.local/state).
   TMPDIR, else TMP, else TEMP, else /tmp: where leases and root pid files live (os.tmpdir()).`);
   const usage = (why: string): never => {

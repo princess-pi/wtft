@@ -31,23 +31,26 @@ about 180 ms.
 (`extensions/lib/daemon-log.ts`, `docs/spec-daemon-log.md`):
 
 - **Take by rename.** `reap.log` is renamed aside before it is read, so a line a daemon appends
-  during the take lands in a new `reap.log` and is shown by the next take. A truncate could drop it.
+  after the rename lands in a new `reap.log`, kept for the next take.
 - **Shown once.** The take returns the lines from the last hour; a second take returns none of them.
-- **Archive.** Every line is appended to `reap.<YYYY-MM-DD>.log` for the day in its `[ts]`. Lines
-  and archives older than `REAP_LOG_RETENTION_DAYS` (100) are deleted.
+  An older line is archived without being shown.
+- **Archive.** Each line goes to `reap.<YYYY-MM-DD>.log` for the UTC day in its `[ts]`. Lines and
+  archives of a day more than `REAP_LOG_RETENTION_DAYS` (100) back are deleted.
 
 ## 3. Surfaces
 
 - **Plain run, `--tokens`, `--json`:** a ledger archive that cannot be read fails the read the same
-  way the ledger does: `spawned.ledgerError`, never a shorter tree. A reap-log take that fails shows
-  no warnings; the lines stay in `reap.log` or its renamed copy, and nothing is lost.
-- **`--watch`, Pi widget:** as above, through the same `readSpawnLedger`.
+  way the ledger does: `spawned.ledgerError`, never a shorter tree. A report that prints takes the
+  reap log; a take that fails shows no warnings, and its lines stay on disk in `reap.log` or the
+  renamed copy.
+- **`--watch`, Pi widget:** the ledger as above, through the same `readSpawnLedger`. Neither takes
+  the reap log.
 - **`wtft spawn-record`:** an archive or prune that fails does not stop the append; exit 3 still
   means only that the ledger itself could not be written.
 
 ## 4. Tests
 
-- `tests/wtft-558-ledger-retention.test.ts`: archive by rename, prune past 100 days, in-place
+- `tests/wtft-558-ledger-retention.test.ts`: archive by link, prune past 100 days, in-place
   append, a read past the old 8 MiB limit, the archive parse cache.
 - `tests/wtft-569-reap-log.test.ts`: last hour only, shown once, 100-day retention, a line appended
   after the take survives.

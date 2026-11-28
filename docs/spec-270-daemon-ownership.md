@@ -120,7 +120,7 @@ Writer: `wtft spawn-record`, called by launchers; it also archives the file as
 ### 1e. Reap log `$XDG_STATE_HOME/wtft/reap.log`
 
 Writer: `reapAndWarn`, at every per-session daemon start. Reader: CLI `showReapWarnings`, through
-`takeReapWarnings`, which moves every line into `reap.<YYYY-MM-DD>.log` and deletes those past 100 days.
+`takeReapWarnings`, which moves its lines into `reap.<YYYY-MM-DD>.log` archives and deletes those past 100 days.
 
 ### 1f. Transcripts (harness-owned, read-only here)
 

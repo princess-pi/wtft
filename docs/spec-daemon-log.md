@@ -18,7 +18,7 @@ shared log; stdout stays ignored.
 | `daemonLogPath(env = process.env)` | `$XDG_STATE_HOME/wtft/daemon.log`, defaulting to `~/.local/state/wtft/daemon.log` |
 | `reapLogPath(env = process.env)` | `$XDG_STATE_HOME/wtft/reap.log`, defaulting to `~/.local/state/wtft/reap.log`: the reap warnings `reapAndWarn` appends |
 | `REAP_LOG_RETENTION_DAYS` | 100 |
-| `takeReapWarnings(nowMs = Date.now(), env = process.env)` | Renames the reap log aside, so a daemon's next append starts a new file and no line is lost. Returns its lines from the hour before `nowMs`, each returned by one take only. Appends every line to `reap.<YYYY-MM-DD>.log` for the day in its `[ts]` (the take's day when it has none), drops lines older than `REAP_LOG_RETENTION_DAYS`, and deletes archives past it. The CLI's `showReapWarnings` prints what it returns |
+| `takeReapWarnings(nowMs = Date.now(), env = process.env)` | Renames the reap log to `reap.log.taking-<pid>`, so a daemon's next append starts a new file. Returns the lines whose `[ts]` falls in the hour before `nowMs`; a line is returned by one take at most. Appends each line to `reap.<YYYY-MM-DD>.log` (0600) for the UTC day in its `[ts]`, the take's day when it has none, unless that day is more than `REAP_LOG_RETENTION_DAYS` back; then deletes the copy, and every archive named for a day more than `REAP_LOG_RETENTION_DAYS` back. A take that throws part-way leaves its copy, and no later take reads it. The CLI's `showReapWarnings` prints what it returns |
 | `rotateDaemonLog(file, maxBytes)` | When `file` holds `maxBytes` or more: copies it to `file.1` (replacing any earlier one), then truncates `file` to 0. The copy is set to 0600. Otherwise does nothing, and a path that is not a regular file (a symlink included: it is not followed) is never rotated. Rotates only while holding `file.lock` (created exclusively), and checks the size again under it. A lock older than a minute is removed and raced for again; two takers of the same stale lock can still both rotate, the second copying a short file over `.1`, a window accepted as rare. Never throws |
 | `daemonStdio(file?)` | Rotates, then opens `file` for append, creating its directory (mode 0700) and the file (0600), and setting an existing file to 0600: it holds session paths. Anything at the path that is not a regular file (a FIFO, a directory, a symlink) is left alone: opening a FIFO with no reader would block the spawn forever. Returns the `stdio` for a spawn, `["ignore", "ignore", fd]`, and a `close()` the spawner calls once the child has it. On any failure: `"ignore"`, as before |
 
@@ -46,6 +46,9 @@ All three spawn a daemon with `daemonStdio`:
   a held lock is left alone and a stale one taken over; a symlink's target is untouched; `.1` is 0600;
 - `daemonStdio` on a FIFO returns `"ignore"` at once; it creates the file 0600 in a 0700 directory and tightens an existing one;
 - `daemonLogPath` and `reapLogPath` under `XDG_STATE_HOME` and without it;
+
+`tests/wtft-569-reap-log.test.ts`: `takeReapWarnings` returns the last hour only, once; keeps and
+drops lines and archives by age; keeps a line appended after the take for the next one.
 - a spawn through `spawnWtftDaemon` and `restartDaemon` whose stand-in daemon writes to stderr:
   the text is in the log. `--restart`'s respawn runs the real daemon, so it has no test here; which log it lands in is
   checked in `tests/wtft-274-restart.test.ts` C5.

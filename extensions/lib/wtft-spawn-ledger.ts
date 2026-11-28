@@ -269,14 +269,8 @@ function readLedgerText(file: string, limit: number = MAX_LEDGER_BYTES): { text:
 	}
 }
 
-/**
- * A line that is not JSON, carries a schema this reader does not know, is
- * missing a required field, or carries a `parent`/`child` that is not uuid-
- * shaped is skipped AND COUNTED. (A blank line is skipped and NOT counted — it
- * is whitespace, not a failed record.)
- */
 /** Reads the archives and the ledger as one ledger, keeping only records less than
- *  LEDGER_RETENTION_DAYS older than its newest record. */
+ *  LEDGER_RETENTION_DAYS older than its newest record, or than the clock when that record is dated after it. */
 export function readSpawnLedger(file: string = spawnLedgerPath()): SpawnLedger {
 	for (let attempt = 0; ; attempt++) {
 		const edges: SpawnEdge[] = [];
@@ -296,7 +290,7 @@ export function readSpawnLedger(file: string = spawnLedgerPath()): SpawnLedger {
 		}
 		const rotated = ledgerArchives(file).map(a => a.path).join("\n") !== archives.join("\n");
 		if (rotated && attempt === 0) continue;
-		const newest = edges.reduce((max, e) => Math.max(max, Date.parse(e.ts) || 0), 0);
+		const newest = Math.min(Date.now(), edges.reduce((max, e) => Math.max(max, Date.parse(e.ts) || 0), 0));
 		const childrenOf = new Map<string, SpawnEdge[]>();
 		for (const edge of edges) {
 			if (newest - Date.parse(edge.ts) > LEDGER_RETENTION_DAYS * DAY_MS) continue;

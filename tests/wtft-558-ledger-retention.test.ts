@@ -50,6 +50,13 @@ describe("the spawn ledger keeps at least 100 days and drops older records by it
 		assert.deepStrictEqual(children(file), [child(1), child(2)]);
 	});
 
+	it("a record dated after the clock does not push real records out of the retention window", () => {
+		const file = fresh();
+		const now = Date.now();
+		fs.writeFileSync(file, line(1, now - 86_400_000) + line(2, now + 400 * 86_400_000));
+		assert.deepStrictEqual(children(file), [child(1), child(2)]);
+	});
+
 	it("reads past the old 8 MiB limit", () => {
 		const file = fresh();
 		const one = line(9, daysAgo(1));

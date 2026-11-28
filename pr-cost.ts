@@ -77,8 +77,15 @@ function cwdByMessageId(file: string): Map<string, string> {
 }
 
 /** docs/spec-277-pr-cost.md § 3: null when no turn reached the worktree. */
-export function collectSessionCost(opts: { cloneDir: string; worktree: string; sinceMs: number; home?: string }): SessionCost | null {
-	const files = new Set([...listTranscripts(opts.cloneDir, opts.sinceMs), ...listTranscripts(opts.worktree, opts.sinceMs)]);
+export function collectSessionCost(opts: SessionCostOptions): SessionCost | null {
+	return sumSessionCost([...listTranscripts(opts.cloneDir, opts.sinceMs), ...listTranscripts(opts.worktree, opts.sinceMs)], opts);
+}
+
+interface SessionCostOptions { cloneDir: string; worktree: string; sinceMs: number; home?: string }
+
+/** `collectSessionCost` over a given file list; the result does not depend on the list's order. */
+export function sumSessionCost(fileList: string[], opts: SessionCostOptions): SessionCost | null {
+	const files = new Set(fileList);
 	const parsed = [...files].map(file => ({
 		file, interactions: deduplicateInteractions(parseSessionFile(file)),
 	}));
@@ -91,13 +98,18 @@ export function collectSessionCost(opts: { cloneDir: string; worktree: string; s
 	const mentions = new RegExp(`(?:${spellings.map(escapeRegExp).join("|")})(?=$|[/\\s'";&|)<>])`);
 	const reaches = (i: Interaction) => i.files.some(f => under(f.path)) || i.commands.some(c => mentions.test(c));
 	const total: SessionCost = { transcripts: 0, turns: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
-	// A resumed session's new transcript repeats earlier messages.
+	const candidates = parsed
+		.filter(({ file }) => !folded.has(canonicalTranscriptPath(file)))
+		.map(({ file, interactions }) => {
+			const cwds = cwdByMessageId(file);
+			return { file, interactions: interactions.filter(i => (i.messageId !== undefined && under(cwds.get(i.messageId))) || reaches(i)) };
+		})
+		// A resumed session's new transcript repeats earlier messages: the copy
+		// holding more of them owns the shared ones, whatever order the files came in.
+		.sort((x, y) => y.interactions.length - x.interactions.length || (x.file < y.file ? -1 : x.file > y.file ? 1 : 0));
 	const seen = new Set<string>();
-	for (const { file, interactions } of parsed) {
-		if (folded.has(canonicalTranscriptPath(file))) continue;
-		const cwds = cwdByMessageId(file);
+	for (const { interactions } of candidates) {
 		const counted = interactions.filter(i => {
-			if (!((i.messageId !== undefined && under(cwds.get(i.messageId))) || reaches(i))) return false;
 			if (i.messageId === undefined) return true;
 			if (seen.has(i.messageId)) return false;
 			seen.add(i.messageId);

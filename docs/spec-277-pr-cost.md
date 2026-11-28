@@ -62,7 +62,9 @@ belongs to no branch and is left out. So is a text-only turn between two tool ca
 The record is a floor.
 
 A turn that reaches into two worktrees counts in both records. Within one record, a message counts
-once, even when a resumed session's transcript repeats it.
+once, even when a resumed session's transcript repeats it. The transcript holding more of the
+record's messages owns the shared ones, so a copy whose every message is repeated elsewhere is not
+counted in `transcripts`, whatever order the files are listed in.
 
 A command names the worktree when the path ends the command or is followed by `/`, whitespace,
 a quote, or one of `; & | ) < >`. So `cd <worktree>;` counts, and `<worktree>-else` and
@@ -124,7 +126,7 @@ already requires.
 - `pr-review` logs are read per branch, and a missing directory is a gap, not zero.
 - The line writer `tests/run.ts` calls (`appendTestRun`) appends one line per run. The reader
   derives `reruns`, skips another branch's lines, and counts torn or malformed lines.
-- A message repeated across two transcripts counts once. A missing projects directory lists nothing.
+- A message repeated across two transcripts counts once, and the transcript count does not depend on listing order. A missing projects directory lists nothing.
 - An unparseable or malformed `pr-review` log for this branch is counted, and another branch's is not.
 
 Closer (#277): the next three merged PRs carry the block in their bodies.

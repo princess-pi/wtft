@@ -79,8 +79,10 @@ export interface HarnessDiscovery {
 	 *   Code; Pi's legacy default has never fanned out). `bin/wtft.ts` passes
 	 *   `{ scope: "worktree", windowMs: TIME_WINDOW_MS["20m"] }` as the
 	 *   picker's starting population, and the picker's rescopes pass their own.
+	 * @param pathIncludes lower-case text a candidate's path or name must
+	 *   contain. A harness may ignore it: `discoverSessions` applies it to every result.
 	 */
-	discover(targetCwd: string | null, scopeOpts?: DiscoverScopeOptions): SessionCandidate[];
+	discover(targetCwd: string | null, scopeOpts?: DiscoverScopeOptions, pathIncludes?: string): SessionCandidate[];
 	/**
 	 * Resolve a session id to its current transcript path, wherever it now
 	 * lives. A moved session keeps its id and loses its path.

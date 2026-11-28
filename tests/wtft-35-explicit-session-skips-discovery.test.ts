@@ -143,7 +143,9 @@ console.log("\n2. Fuzzy -s still scans the corpus");
 	const clean = stripAnsi(out).trim();
 
 	assert("a substring matching nothing is still an error", code === 10, `exit ${code}: ${clean}`);
-	assert("and it reports the discovered count (discovery ran)", /\(2 available\)/.test(clean), clean);
+	const both = run(`-s 35c0de00 -l 5 --no-emoji`, corpus(fuzzyClaude, emptyPi));
+	const bothClean = stripAnsi(both.out).trim();
+	assert("a substring matching both names both (discovery ran)", both.code === 10 && /matched 2 sessions/.test(bothClean), `exit ${both.code}: ${bothClean}`);
 
 	try { fs.rmSync(fuzzyClaude, { recursive: true, force: true }); } catch {}
 }

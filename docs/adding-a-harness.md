@@ -37,6 +37,12 @@ listed, which is Pi's situation today.
 means for your harness — Claude Code falls back to `process.cwd()`, Pi treats it as "no
 filter". Both are policies, and both live inside their own discovery module.
 
+`pathIncludes`, the third argument, is the lower-case text of a `wtft -s <name>`.
+`discoverSessions` keeps only the candidates whose path or name contains it, so a harness may
+ignore it. A harness that honours it skips every transcript of a session none of whose paths
+contain it before any tail read. The result must be the same set the unfiltered call would
+give after that filter. Claude Code honours it in its default scope; Pi ignores it.
+
 `scopeOpts` is the scoped-picker seam (#89). **Omitted** means the PRE-#89 default —
 whatever `discover` does with just `targetCwd` — and every harness keeps that
 behaviour, since `discoverSessions()`'s own callers (tests, and any other tool

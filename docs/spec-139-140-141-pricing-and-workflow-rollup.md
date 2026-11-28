@@ -42,7 +42,8 @@ $2.00/$10.00/$0.20/$2.50 for interactions timestamped before 2026-09-01T00:00:00
 
 Notes:
 - `lookupModelPricing` fuzzy-matches by substring, so dated IDs
-  (`claude-haiku-4-5-20251001`) resolve via their alias key.
+  (`claude-haiku-4-5-20251001`) resolve via their alias key. A point release (`-` and one or
+  two digits after the key) does not, and is unpriced.
 - ~~Existing registry cache-write handling (`cw1h` billed at 2× the 5m rate) is correct
   for Anthropic and is reused as-is.~~ **Wrong — see Errata (#146) below.** The API rule
   is 1h write = 2× *base input* ($20/MTok on Fable), not 2× the 5m rate ($25/MTok).

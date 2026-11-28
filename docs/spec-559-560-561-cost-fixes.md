@@ -1,0 +1,57 @@
+# Spec 559 / 560 / 561 — three ways a turn was mispriced
+
+Module: extensions/lib/wtft-cost.ts
+
+**State:** Code and Spec Approved
+
+Issues: https://github.com/princess-pi/wtft/issues/559, https://github.com/princess-pi/wtft/issues/560,
+https://github.com/princess-pi/wtft/issues/561.
+
+---
+
+## 1. Fable 5.2 and Mythos 5.2 rows; a point release is unpriced
+
+One card for both, USD per 1M tokens, from https://platform.claude.com/docs/en/about-claude/pricing
+(read 2026-11-28 through the claude-api reference):
+
+| Registry key | input | cacheRead | cacheWrite (5m) | output |
+|---|---:|---:|---:|---:|
+| `claude-fable-5-2`, `claude-mythos-5-2` | 8.00 | 0.20 | 10.00 | 40.00 |
+
+The 1h write is $16, which `calculateClaudeCost` derives as `2 × input`.
+
+`lookupModelPricing`'s fuzzy step still finds a key inside a longer id: a provider prefix
+(`us.anthropic.claude-fable-5-2`), a date suffix (`claude-fable-5-2-20261101`), a `[1m]` suffix.
+A key followed by `-` and one or two digits is a point release the registry has no row for, and
+resolves to nothing: `claude-fable-5-9` is **unpriced** and shows `?`, never `claude-fable-5`'s
+card.
+
+Every model id recorded on this host (44) resolves as before, except `claude-fable-5-2`, which
+moves from the `claude-fable-5` card to its own.
+
+## 2. A folded child's server-tool fees reach the parent's total
+
+A `claude -p` child folded into a parent turn adds its web-search and web-fetch fees to the
+fold share's `costUsd`, so they reach the parent's total once and land in the spawning turn's
+category, not the `web` row. The spawn tree subtracts the same share when the child is also
+reached through the ledger.
+
+## 3. A Pi turn's reasoning counts once
+
+Pi's `output` already holds its reasoning tokens. wtft reads a Pi turn's output as Pi's output
+minus its reasoning, so a self-priced Pi turn costs input + output + cache, and its token total
+equals Pi's `totalTokens`.
+
+`WTFT_TAGGER_VERSION` bumps a minor version, so tags written at the old figures re-parse.
+
+## 4. Verification
+
+- `tests/wtft-559-point-release-pricing.test.ts`: both rows at 8 / 40 / 0.20 / 10; `claude-fable-5-9`
+  unpriced; prefix, date and `[1m]` suffixes still find the row.
+- `tests/wtft-560-fold-server-tool-cost.test.ts`: a parent folding a child with 10 web searches
+  totals parent cost + child cost + the child's search fees.
+- `tests/wtft-561-pi-reasoning-once.test.ts`: a real Pi record (input 16358, output 93 holding
+  12 reasoning) prices as input + 93 output; its token total is 16451.
+- `research/561-pi-native-cost-check/pi-corpus.ts`: every native-priced Pi turn on a priced
+  model, priced by wtft with the native cost zeroed. Within 1% of Pi rose from 136 to 375 of
+  7738. The rest sit at fixed ratios: https://github.com/princess-pi/wtft/issues/575.

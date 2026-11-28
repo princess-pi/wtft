@@ -1477,7 +1477,7 @@ export function attributeClaudeSubAgentCosts(
 			const inclusive = emptyFoldShare();
 			const nested: SubAgentFold[] = [];
 			for (const si of deduplicateInteractions(subInteractions)) {
-				inclusive.costUsd += si.cost || 0;
+				inclusive.costUsd += (si.cost || 0) + (si.serverToolCost || 0);
 				inclusive.inputTokens += si.inputTokens || 0;
 				inclusive.outputTokens += si.outputTokens || 0;
 				inclusive.reasoningTokens += si.reasoningTokens || 0;

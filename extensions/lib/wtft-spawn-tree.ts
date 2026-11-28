@@ -319,7 +319,7 @@ export function computeSpawnTree(
 	let ledger: SpawnLedger;
 	let ledgerError: string | null = null;
 	try {
-		ledger = readSpawnLedger(options.ledgerPath, now);
+		ledger = readSpawnLedger(options.ledgerPath);
 	} catch (err) {
 		ledger = { childrenOf: new Map(), malformedLines: 0 };
 		ledgerError = err instanceof Error ? err.message : String(err);

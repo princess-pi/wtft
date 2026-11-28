@@ -16,9 +16,11 @@ Vocabulary: `CONTEXT.md` (Spawn ledger, Daemon).
   (100) days before the new record. No record in an archive is newer than the day it is named for, so
   every record of the last 100 days is kept.
 - **Read.** `readSpawnLedger` reads the archives oldest first, then the ledger, as one ledger,
-  and skips every record more than `LEDGER_RETENTION_DAYS` old: an archive outlives its oldest
-  records by up to `ROTATE_AFTER_DAYS`, and none of them is read. A rotation that lands during the
-  read is caught by listing the archives again; the read then runs once more. The
+  and skips every record more than `LEDGER_RETENTION_DAYS` older than its newest record, so a
+  record the prune has not yet reached is not read either. A rotation that lands during the read
+  is caught by listing the archives again, and the read runs once more; a ledger that is also an
+  archive (between the link and the unlink) is read once. A session whose spawns are all past the
+  window has no tree, the same as after the prune deletes them. The
   size limit covers all of them together; over it, the read is refused as before
   (`docs/spec-116-spawn-ledger.md`). An archive's parse is kept in the process and reused while its
   size, mtime and inode are unchanged, and dropped once the archive is gone, so `--watch` and the
@@ -26,8 +28,6 @@ Vocabulary: `CONTEXT.md` (Spawn ledger, Daemon).
 - **Upgrade.** An existing single-file ledger is archived by the same rule, on the first append
   after the upgrade once its first record is `ROTATE_AFTER_DAYS` old.
 
-Measured on this host: 100 days of spawns is about 18 MB; a cold read of the 14 MB ledger takes
-about 180 ms.
 
 ## 2. Reap log
 

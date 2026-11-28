@@ -116,7 +116,8 @@ reported, so a broken writer is visible rather than quietly losing money. A blan
 and not counted: it is whitespace, not a failed record. **The reader enforces none of the writer's
 size caps**; those guard the append, not the file.
 
-**The whole ledger is read, or none of it is.** A ledger over its size limit is
+**The whole ledger is read, or none of it is**, less the records past its retention
+(`docs/spec-558-569-log-retention.md` §1). A ledger over its size limit is
 **refused**, and the refusal comes back as `ledgerError`. An earlier
 version read the last 8 MiB instead and reported the truncation, which cost a boolean on every
 surface, an extra floor condition to explain, a boundary line dropped on every truncated read, and

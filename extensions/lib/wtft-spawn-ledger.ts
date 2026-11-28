@@ -228,8 +228,7 @@ function appendLine(file: string, line: string): void {
 /**
  * Refuse to read a ledger larger than this.
  * NOT a window: the reader takes the whole file or none of it. Refusing is
- * both simpler and stricter — a refusal cannot omit an edge silently, and it
- * comes back as `ledgerError` with a remedy in it. */
+ * both simpler and stricter — a refusal cannot omit an edge silently. */
 export const MAX_LEDGER_BYTES = 64 * 1024 * 1024;
 
 /** Read the whole ledger, or refuse — never part of it.
@@ -276,27 +275,35 @@ function readLedgerText(file: string, limit: number = MAX_LEDGER_BYTES): { text:
  * shaped is skipped AND COUNTED. (A blank line is skipped and NOT counted — it
  * is whitespace, not a failed record.)
  */
-export function readSpawnLedger(file: string = spawnLedgerPath(), nowMs: number = Date.now()): SpawnLedger {
-	const oldest = new Date(nowMs - LEDGER_RETENTION_DAYS * DAY_MS).toISOString();
+/** Reads the archives and the ledger as one ledger, keeping only records less than
+ *  LEDGER_RETENTION_DAYS older than its newest record. */
+export function readSpawnLedger(file: string = spawnLedgerPath()): SpawnLedger {
 	for (let attempt = 0; ; attempt++) {
-		const childrenOf = new Map<string, SpawnEdge[]>();
+		const edges: SpawnEdge[] = [];
 		let malformedLines = 0;
 		let budget = MAX_LEDGER_BYTES;
 		const archives = ledgerArchives(file).map(a => a.path);
 		for (const cached of archiveCache.keys()) if (path.dirname(cached) === path.dirname(file) && !archives.includes(cached)) archiveCache.delete(cached);
-		for (const part of [...archives, file]) {
+		const archiveInodes = new Set(archives.map(a => fs.statSync(a, { throwIfNoEntry: false })?.ino));
+		const liveIno = fs.statSync(file, { throwIfNoEntry: false })?.ino;
+		const parts = liveIno !== undefined && archiveInodes.has(liveIno) ? archives : [...archives, file];
+		for (const part of parts) {
 			const parsed = readLedgerPart(part, budget, part !== file);
 			if (!parsed) continue;
 			budget -= parsed.bytes;
 			malformedLines += parsed.malformedLines;
-			for (const edge of parsed.edges) {
-				if (edge.ts < oldest) continue;
-				const list = childrenOf.get(edge.parent);
-				if (list) list.push(edge); else childrenOf.set(edge.parent, [edge]);
-			}
+			for (const edge of parsed.edges) edges.push(edge);
 		}
 		const rotated = ledgerArchives(file).map(a => a.path).join("\n") !== archives.join("\n");
-		if (!rotated || attempt > 0) return { childrenOf, malformedLines };
+		if (rotated && attempt === 0) continue;
+		const newest = edges.reduce((max, e) => Math.max(max, Date.parse(e.ts) || 0), 0);
+		const childrenOf = new Map<string, SpawnEdge[]>();
+		for (const edge of edges) {
+			if (newest - Date.parse(edge.ts) > LEDGER_RETENTION_DAYS * DAY_MS) continue;
+			const list = childrenOf.get(edge.parent);
+			if (list) list.push(edge); else childrenOf.set(edge.parent, [edge]);
+		}
+		return { childrenOf, malformedLines };
 	}
 }
 

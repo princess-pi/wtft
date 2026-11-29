@@ -176,6 +176,28 @@ export function takeOverLease(file: string, owner: string, servesLease: (session
 }
 
 /**
+ * Wait, up to `limitMs` in 50 ms steps and without signalling, for the per-session daemon
+ * `holder` names to exit, when its `--session` `servesLease` accepts. True when it has, or
+ * when `holder` names no such daemon (a harness, a token, `owner`); false at the limit.
+ */
+export function awaitHolderExit(holder: string, owner: string, servesLease: (session: string) => boolean, limitMs: number, wait: (ms: number) => void = sleepSync): boolean {
+	const pid = leasePid(holder);
+	if (pid === 0 || pid === leasePid(owner)) return true;
+	const serving = (): boolean => {
+		const kind = classifyPid(pid);
+		if (kind === "unverified") return true;
+		if (kind !== "daemon") return false;
+		const session = sessionArgOf(pid);
+		return session !== null && servesLease(session);
+	};
+	for (let tries = Math.ceil(limitMs / 50); serving(); tries--) {
+		if (tries === 0) return false;
+		wait(50);
+	}
+	return true;
+}
+
+/**
  * Take the rebuild a claim on `file` left owed when it unlinked a `rebuild`
  * token, whichever process made that claim. True when one was owed and is now
  * taken; the caller rebuilds.

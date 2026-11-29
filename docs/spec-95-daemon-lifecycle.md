@@ -57,7 +57,9 @@ line on an **active** session flashing between `● idle (cache emptied)` and
 - Startup order: version scan → PID claim → hygiene.
 - If an **old-version tag file** exists for the session, the new daemon **overwrites**
   the PID file with its own PID (no SIGTERM needed): the old daemon self-exits within
-  one beat via the takeover protocol (A).
+  one beat via the takeover protocol (A). The new daemon reads the tag only once the
+  displaced per-session daemon has exited, so appends that daemon had in flight are never
+  written twice; one still running after `TAKEOVER_EXIT_WAIT_MS` makes the new daemon exit.
 - Otherwise the existing atomic `wx` singleton check stands: exists + alive → exit
   quietly; exists + dead → unlink, retry `wx`.
 - **Version hygiene**: after claiming the PID file, unlink all other-version tag files

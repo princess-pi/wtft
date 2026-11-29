@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { projectsDir } from "../extensions/lib/harness/claude-code/discovery.js";
 import { tagRecords, parseTagLine, lastOffset, isDataRecord } from "../extensions/lib/tag-log.js";
-import { claimLease, claimLeaseForChild, unlinkLeaseIf, replaceLease as publishLease, leaseHolder, takeRebuildOwed, rebuildIsOwed, takeOverLease } from "../extensions/lib/lease.js";
+import { claimLease, claimLeaseForChild, unlinkLeaseIf, replaceLease as publishLease, leaseHolder, takeRebuildOwed, rebuildIsOwed, takeOverLease, awaitHolderExit } from "../extensions/lib/lease.js";
 import { classifyPid, decideUnleased, holdsLease, isDaemonCmdline, pidAlive, processTable, stopHolderSync, type DaemonProc } from "../extensions/lib/holder.js";
 import { leasePid } from "../extensions/lib/lease.js";
 import { daemonStdio, daemonLogPath, reapLogPath, rotateDaemonLog, DAEMON_LOG_MAX_BYTES } from "../extensions/lib/daemon-log.js";
@@ -58,6 +58,7 @@ const IDLE_EXIT_MS = envMs("WTFT_DAEMON_IDLE_MS", 24 * 60 * 60 * 1000);
 const STARTUP_GRACE_MS = envMs("WTFT_DAEMON_STARTUP_GRACE_MS", 60 * 1000);
 // Park at most 1h on a session.jsonl that has never appeared; only the never-seen case uses this ceiling.
 const SESSION_WAIT_MAX_MS = 60 * 60 * 1000;
+const TAKEOVER_EXIT_WAIT_MS = 60_000;
 
 // ---
 
@@ -2028,7 +2029,6 @@ if (showList || showCleanup || showRestart || stopSession) {
   const pidPath = getDaemonPidPath(sessionPath);
   slot.pidPath = pidPath;
 
-  // Old-version tag: claim the lease; old daemon exits on lost lease (no SIGTERM race).
   const prefix = sessionBase + ".wtft-tag.v";
   const otherTagVersions = (): { older: string[]; newer: string[] } => {
     const older: string[] = [];
@@ -2060,6 +2060,10 @@ if (showList || showCleanup || showRestart || stopSession) {
       }
       if (takeRebuildOwed(pidPath) || holder === "rebuild") slot.rebuildTagOnStartup = true;
       claimedByTakeover = true;
+      if (!awaitHolderExit(holder, String(process.pid), servesLease(pidPath), TAKEOVER_EXIT_WAIT_MS)) {
+        process.stderr.write(`[wtft-daemon] gave up ${sessionPath}: the daemon it took the lease from, pid ${holder}, still runs\n`);
+        process.exit(0);
+      }
     }
   } catch (e) {
     process.stderr.write(`[wtft-daemon] version takeover failed (reading the tags dir, or taking the lease from an older build): ${e instanceof Error ? e.message : String(e)}\n`);

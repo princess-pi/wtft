@@ -23,6 +23,8 @@ export interface DateTier {
 	output: number;
 	cacheRead: number;
 	cacheWrite: number;
+	/** Size tiers for this window; absent, the model's own `tiers` apply. */
+	tiers?: CostTier[];
 }
 
 /**
@@ -95,6 +97,7 @@ export const DEEPSEEK_RATE_CARD_FROM = Date.UTC(2026, 7, 16, 16, 0, 0);
  * which is why both keep their old card as a `dateTiers` window.
  */
 export const DEEPSEEK_V41_FLASH_FROM = Date.UTC(2026, 8, 10, 4, 0, 0);
+export const GPT_56_CUT_FROM = Date.UTC(2026, 6, 30, 7, 0, 0);
 export const GPT_56_SOL_PROMO_FROM = Date.UTC(2026, 7, 21, 7, 0, 0);
 export const GPT_56_SOL_PROMO_UNTIL = Date.UTC(2026, 11, 1, 8, 0, 0);
 
@@ -202,19 +205,27 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
 	"gpt-5.6-sol": {
 		input: 5.00, output: 30.00, cacheRead: 0.50, cacheWrite: 6.25,
 		tiers: [{ inputTokensAbove: 272000, input: 10.00, output: 45.00, cacheRead: 1.00, cacheWrite: 12.50 }],
-		// shortcut: a dated row carries no size tier, so a promotion turn over 272K bills the launch long-context card (8/30 is right); add per-window tiers if another dated card has one.
 		dateTiers: [
 			{ effectiveBefore: GPT_56_SOL_PROMO_FROM /* 2026-08-21T07:00:00Z */, input: 5.00, output: 30.00, cacheRead: 0.50, cacheWrite: 6.25 },
-			{ effectiveBefore: GPT_56_SOL_PROMO_UNTIL /* 2026-12-01T08:00:00Z */, input: 4.00, output: 20.00, cacheRead: 0.40, cacheWrite: 5.00 },
+			{ effectiveBefore: GPT_56_SOL_PROMO_UNTIL /* 2026-12-01T08:00:00Z */, input: 4.00, output: 20.00, cacheRead: 0.40, cacheWrite: 5.00,
+			  tiers: [{ inputTokensAbove: 272000, input: 8.00, output: 30.00, cacheRead: 0.80, cacheWrite: 10.00 }] },
 		],
 	},
 	"gpt-5.6-terra": {
 		input: 2.00, output: 12.00, cacheRead: 0.20, cacheWrite: 2.50,
 		tiers: [{ inputTokensAbove: 272000, input: 4.00, output: 18.00, cacheRead: 0.40, cacheWrite: 5.00 }],
+		dateTiers: [
+			{ effectiveBefore: GPT_56_CUT_FROM /* 2026-07-30T07:00:00Z */, input: 2.50, output: 15.00, cacheRead: 0.25, cacheWrite: 3.125,
+			  tiers: [{ inputTokensAbove: 272000, input: 5.00, output: 22.50, cacheRead: 0.50, cacheWrite: 6.25 }] },
+		],
 	},
 	"gpt-5.6-luna": {
 		input: 0.20, output: 1.20, cacheRead: 0.02, cacheWrite: 0.25,
 		tiers: [{ inputTokensAbove: 272000, input: 0.40, output: 1.80, cacheRead: 0.04, cacheWrite: 0.50 }],
+		dateTiers: [
+			{ effectiveBefore: GPT_56_CUT_FROM /* 2026-07-30T07:00:00Z */, input: 1.00, output: 6.00, cacheRead: 0.10, cacheWrite: 1.25,
+			  tiers: [{ inputTokensAbove: 272000, input: 2.00, output: 9.00, cacheRead: 0.20, cacheWrite: 2.50 }] },
+		],
 	},
 };
 
@@ -227,7 +238,8 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
  * A dated window is resolved FIRST, before size tiering: when
  * `timestamp` is supplied and falls before one of `pricing.dateTiers`'
  * `effectiveBefore` cutoffs (earliest matching cutoff wins), that window's
- * quad becomes the base that size tiers apply on top of. No timestamp, or no
+ * quad becomes the base that size tiers apply on top of, and the window's own
+ * `tiers`, when it has them, replace the model's. No timestamp, or no
  * matching window, leaves `pricing`'s own four fields as the base — this
  * function never reads the host clock.
  */
@@ -241,6 +253,7 @@ export function resolveTieredRates(
 		(usage.cache_read_input_tokens || 0) +
 		(usage.cache_creation_input_tokens || 0);
 
+	let sizeTiers = pricing.tiers;
 	let base = {
 		input: pricing.input,
 		output: pricing.output,
@@ -260,6 +273,7 @@ export function resolveTieredRates(
 					cacheRead: dateTier.cacheRead,
 					cacheWrite: dateTier.cacheWrite,
 				};
+				sizeTiers = dateTier.tiers ?? pricing.tiers;
 				break;
 			}
 		}
@@ -267,8 +281,8 @@ export function resolveTieredRates(
 
 	let rates = { ...base };
 
-	if (pricing.tiers) {
-		const sorted = [...pricing.tiers].sort((a, b) => b.inputTokensAbove - a.inputTokensAbove);
+	if (sizeTiers) {
+		const sorted = [...sizeTiers].sort((a, b) => b.inputTokensAbove - a.inputTokensAbove);
 		for (const tier of sorted) {
 			if (totalInput > tier.inputTokensAbove) {
 				rates = {

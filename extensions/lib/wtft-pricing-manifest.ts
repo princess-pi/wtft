@@ -77,6 +77,12 @@ function ratesFor(pricing: ModelPricing): ManifestRates[] {
 			condition: `before ${isoInstant(dt.effectiveBefore)}`,
 			input: dt.input, output: dt.output, cacheRead: dt.cacheRead, cacheWrite: dt.cacheWrite,
 		});
+		for (const t of [...(dt.tiers ?? [])].sort((a, b) => a.inputTokensAbove - b.inputTokensAbove)) {
+			rows.push({
+				condition: `before ${isoInstant(dt.effectiveBefore)}, combined input over ${t.inputTokensAbove.toLocaleString("en-US")} tokens`,
+				input: t.input, output: t.output, cacheRead: t.cacheRead, cacheWrite: t.cacheWrite,
+			});
+		}
 	}
 
 	for (const t of [...(pricing.tiers ?? [])].sort((a, b) => a.inputTokensAbove - b.inputTokensAbove)) {

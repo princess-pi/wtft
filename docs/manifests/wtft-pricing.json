@@ -9,7 +9,7 @@
       "06:00–10:00"
     ],
     "weekendOffPeakFrom": "2026-08-23T00:00:00Z",
-    "note": "DeepSeek rows are the off-peak card; peak is 2x on the windows and weekdays given here. For DeepSeek only, the Input column is the cache-MISS rate and Cache Read the cache-HIT rate — the Anthropic-format endpoint reports no cache-creation tokens and bills a miss as plain input, so its cache writes genuinely cost nothing. For every model here, reasoning tokens bill at the output rate. Cache Write is the 5-minute-TTL rate; where it is above zero, a 1-hour-TTL write bills at 2x that row's input rate, and where it is zero both TTLs are free. Where a model shows dated rows, the EARLIEST one whose date has not yet passed applies instead of the standard row — so the standard row is not necessarily the price in force today, and with more than one dated row it is the first, not the last, that wins. A dated row is compared against the INTERACTION's instant, not against now, and a turn whose instant could not be read is priced at the standard row however old it is. For DeepSeek, the peak multiplier applies to Input, Output and Cache Read only — never to Cache Write. V4.1 Flash retired the V4 Flash line at 2026-09-10T04:00:00Z and deepseek-v4-flash, deepseek-v4-flash-vision-exp and deepseek-flash share that card. deepseek-v4-pro keeps its own card; its dated window ends at 2026-08-16T16:00:00Z."
+    "note": "DeepSeek rows are the off-peak card; peak is 2x on the windows and weekdays given here. For DeepSeek only, the Input column is the cache-MISS rate and Cache Read the cache-HIT rate — the Anthropic-format endpoint reports no cache-creation tokens and bills a miss as plain input, so its cache writes genuinely cost nothing. For every model here, reasoning tokens bill at the output rate. Cache Write is the 5-minute-TTL rate; where it is above zero, a 1-hour-TTL write bills at 2x that row's input rate, and where it is zero both TTLs are free. Where a model shows dated rows, the EARLIEST one whose date has not yet passed applies instead of the standard row — so the standard row is not necessarily the price in force today, and with more than one dated row it is the first, not the last, that wins. Inside that window only its own 'before …, combined input over …' rows apply, in place of the standard size rows; a window with none has one price at every size. A dated row is compared against the INTERACTION's instant, not against now, and a turn whose instant could not be read is priced at the standard row however old it is. For DeepSeek, the peak multiplier applies to Input, Output and Cache Read only — never to Cache Write. V4.1 Flash retired the V4 Flash line at 2026-09-10T04:00:00Z and deepseek-v4-flash, deepseek-v4-flash-vision-exp and deepseek-flash share that card. deepseek-v4-pro keeps its own card; its dated window ends at 2026-08-16T16:00:00Z."
   },
   "models": [
     {
@@ -449,6 +449,13 @@
           "output": 30,
           "cacheRead": 0.5,
           "cacheWrite": 6.25
+        },
+        {
+          "condition": "before 2026-08-21T07:00:00Z, combined input over 272,000 tokens",
+          "input": 10,
+          "output": 45,
+          "cacheRead": 1,
+          "cacheWrite": 12.5
         },
         {
           "condition": "before 2026-12-01T08:00:00Z",

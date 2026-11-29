@@ -62,6 +62,7 @@ describe("gpt-5.6 cards", () => {
 	it("prices a gpt-5.6-sol promotion turn over 272K at the promotion's long-context card", () => {
 		near(calculateClaudeCost("gpt-5.6-sol", long, Date.parse("2026-11-29T12:00:00Z")), 0.3 * 8);
 		near(calculateClaudeCost("gpt-5.6-sol", long, Date.parse("2026-12-02T00:00:00Z")), 0.3 * 10);
+		near(calculateClaudeCost("gpt-5.6-sol", long, Date.parse("2026-08-01T00:00:00Z")), 0.3 * 10);
 	});
 
 	it("prices luna and terra turns before the 2026-07-30 cut at their launch cards, both sizes", () => {

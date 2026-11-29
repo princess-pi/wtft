@@ -23,7 +23,7 @@ export interface DateTier {
 	output: number;
 	cacheRead: number;
 	cacheWrite: number;
-	/** Size tiers for this window; absent, the model's own `tiers` apply. */
+	/** Size tiers inside this window, in place of the model's own `tiers`; absent, none. */
 	tiers?: CostTier[];
 }
 
@@ -206,7 +206,8 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
 		input: 5.00, output: 30.00, cacheRead: 0.50, cacheWrite: 6.25,
 		tiers: [{ inputTokensAbove: 272000, input: 10.00, output: 45.00, cacheRead: 1.00, cacheWrite: 12.50 }],
 		dateTiers: [
-			{ effectiveBefore: GPT_56_SOL_PROMO_FROM /* 2026-08-21T07:00:00Z */, input: 5.00, output: 30.00, cacheRead: 0.50, cacheWrite: 6.25 },
+			{ effectiveBefore: GPT_56_SOL_PROMO_FROM /* 2026-08-21T07:00:00Z */, input: 5.00, output: 30.00, cacheRead: 0.50, cacheWrite: 6.25,
+			  tiers: [{ inputTokensAbove: 272000, input: 10.00, output: 45.00, cacheRead: 1.00, cacheWrite: 12.50 }] },
 			{ effectiveBefore: GPT_56_SOL_PROMO_UNTIL /* 2026-12-01T08:00:00Z */, input: 4.00, output: 20.00, cacheRead: 0.40, cacheWrite: 5.00,
 			  tiers: [{ inputTokensAbove: 272000, input: 8.00, output: 30.00, cacheRead: 0.80, cacheWrite: 10.00 }] },
 		],
@@ -238,8 +239,8 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
  * A dated window is resolved FIRST, before size tiering: when
  * `timestamp` is supplied and falls before one of `pricing.dateTiers`'
  * `effectiveBefore` cutoffs (earliest matching cutoff wins), that window's
- * quad becomes the base that size tiers apply on top of, and the window's own
- * `tiers`, when it has them, replace the model's. No timestamp, or no
+ * quad becomes the base, and the window's own `tiers` (none when absent)
+ * replace the model's. No timestamp, or no
  * matching window, leaves `pricing`'s own four fields as the base — this
  * function never reads the host clock.
  */
@@ -273,7 +274,7 @@ export function resolveTieredRates(
 					cacheRead: dateTier.cacheRead,
 					cacheWrite: dateTier.cacheWrite,
 				};
-				sizeTiers = dateTier.tiers ?? pricing.tiers;
+				sizeTiers = dateTier.tiers;
 				break;
 			}
 		}

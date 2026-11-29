@@ -61,6 +61,25 @@
       ]
     },
     {
+      "model": "claude-haiku-5-5",
+      "rates": [
+        {
+          "condition": "",
+          "input": 0.1,
+          "output": 0.5,
+          "cacheRead": 0.01,
+          "cacheWrite": 0.125
+        },
+        {
+          "condition": "combined input over 100,000 tokens",
+          "input": 0.5,
+          "output": 2.5,
+          "cacheRead": 0.05,
+          "cacheWrite": 0.625
+        }
+      ]
+    },
+    {
       "model": "claude-mythos-5",
       "rates": [
         {
@@ -101,10 +120,10 @@
       "rates": [
         {
           "condition": "",
-          "input": 5,
-          "output": 25,
-          "cacheRead": 0.5,
-          "cacheWrite": 6.25
+          "input": 15,
+          "output": 75,
+          "cacheRead": 1.5,
+          "cacheWrite": 18.75
         }
       ]
     },
@@ -386,17 +405,17 @@
       "rates": [
         {
           "condition": "",
-          "input": 1.25,
-          "output": 7.5,
-          "cacheRead": 0.125,
-          "cacheWrite": 1.56
+          "input": 0.2,
+          "output": 1.2,
+          "cacheRead": 0.02,
+          "cacheWrite": 0.25
         },
         {
           "condition": "combined input over 272,000 tokens",
-          "input": 2.5,
-          "output": 11.25,
-          "cacheRead": 0.25,
-          "cacheWrite": 3.13
+          "input": 0.4,
+          "output": 1.8,
+          "cacheRead": 0.04,
+          "cacheWrite": 0.5
         }
       ]
     },
@@ -409,6 +428,20 @@
           "output": 30,
           "cacheRead": 0.5,
           "cacheWrite": 6.25
+        },
+        {
+          "condition": "before 2026-08-21T07:00:00Z",
+          "input": 5,
+          "output": 30,
+          "cacheRead": 0.5,
+          "cacheWrite": 6.25
+        },
+        {
+          "condition": "before 2026-12-01T08:00:00Z",
+          "input": 4,
+          "output": 20,
+          "cacheRead": 0.4,
+          "cacheWrite": 5
         },
         {
           "condition": "combined input over 272,000 tokens",
@@ -424,17 +457,17 @@
       "rates": [
         {
           "condition": "",
-          "input": 2.5,
-          "output": 15,
-          "cacheRead": 0.25,
-          "cacheWrite": 3.13
+          "input": 2,
+          "output": 12,
+          "cacheRead": 0.2,
+          "cacheWrite": 2.5
         },
         {
           "condition": "combined input over 272,000 tokens",
-          "input": 5,
-          "output": 22.5,
-          "cacheRead": 0.5,
-          "cacheWrite": 6.25
+          "input": 4,
+          "output": 18,
+          "cacheRead": 0.4,
+          "cacheWrite": 5
         }
       ]
     },

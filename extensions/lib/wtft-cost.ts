@@ -95,6 +95,8 @@ export const DEEPSEEK_RATE_CARD_FROM = Date.UTC(2026, 7, 16, 16, 0, 0);
  * which is why both keep their old card as a `dateTiers` window.
  */
 export const DEEPSEEK_V41_FLASH_FROM = Date.UTC(2026, 8, 10, 4, 0, 0);
+export const GPT_56_SOL_PROMO_FROM = Date.UTC(2026, 7, 21, 7, 0, 0);
+export const GPT_56_SOL_PROMO_UNTIL = Date.UTC(2026, 11, 1, 8, 0, 0);
 
 // ---
 
@@ -128,11 +130,15 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
 	"claude-opus-4-7":   { input: 5.00, output: 25.00, cacheRead: 0.50, cacheWrite: 6.25 },
 	"claude-opus-4-6":   { input: 5.00, output: 25.00, cacheRead: 0.50, cacheWrite: 6.25 },
 	"claude-opus-4-5":   { input: 5.00, output: 25.00, cacheRead: 0.50, cacheWrite: 6.25 },
-	"claude-opus-4-1":   { input: 5.00, output: 25.00, cacheRead: 0.50, cacheWrite: 6.25 },
+	"claude-opus-4-1":   { input: 15.00, output: 75.00, cacheRead: 1.50, cacheWrite: 18.75 },
 	"claude-sonnet-5-5": { input: 2.00, output: 10.00, cacheRead: 0.10, cacheWrite: 2.50 },
 	"claude-sonnet-5":   { input: 2.00, output: 10.00, cacheRead: 0.20, cacheWrite: 2.50 },
 	"claude-sonnet-4-6": { input: 3.00, output: 15.00, cacheRead: 0.30, cacheWrite: 3.75 },
 	"claude-sonnet-4-5": { input: 3.00, output: 15.00, cacheRead: 0.30, cacheWrite: 3.75 },
+	"claude-haiku-5-5": {
+		input: 0.10, output: 0.50, cacheRead: 0.01, cacheWrite: 0.125,
+		tiers: [{ inputTokensAbove: 100000, input: 0.50, output: 2.50, cacheRead: 0.05, cacheWrite: 0.625 }],
+	},
 	"claude-haiku-4-5":  { input: 1.00, output: 5.00, cacheRead: 0.10, cacheWrite: 1.25 },
 	// Base rates are OFF-PEAK, which is the card DeepSeek publishes as "half of
 	// the peak rates". `input` is the CACHE-MISS rate and `cacheRead` the
@@ -196,14 +202,19 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
 	"gpt-5.6-sol": {
 		input: 5.00, output: 30.00, cacheRead: 0.50, cacheWrite: 6.25,
 		tiers: [{ inputTokensAbove: 272000, input: 10.00, output: 45.00, cacheRead: 1.00, cacheWrite: 12.50 }],
+		// shortcut: a dated row carries no size tier, so a promotion turn over 272K bills the launch long-context card (8/30 is right); add per-window tiers if another dated card has one.
+		dateTiers: [
+			{ effectiveBefore: GPT_56_SOL_PROMO_FROM /* 2026-08-21T07:00:00Z */, input: 5.00, output: 30.00, cacheRead: 0.50, cacheWrite: 6.25 },
+			{ effectiveBefore: GPT_56_SOL_PROMO_UNTIL /* 2026-12-01T08:00:00Z */, input: 4.00, output: 20.00, cacheRead: 0.40, cacheWrite: 5.00 },
+		],
 	},
 	"gpt-5.6-terra": {
-		input: 2.50, output: 15.00, cacheRead: 0.25, cacheWrite: 3.13,
-		tiers: [{ inputTokensAbove: 272000, input: 5.00, output: 22.50, cacheRead: 0.50, cacheWrite: 6.25 }],
+		input: 2.00, output: 12.00, cacheRead: 0.20, cacheWrite: 2.50,
+		tiers: [{ inputTokensAbove: 272000, input: 4.00, output: 18.00, cacheRead: 0.40, cacheWrite: 5.00 }],
 	},
 	"gpt-5.6-luna": {
-		input: 1.25, output: 7.50, cacheRead: 0.125, cacheWrite: 1.56,
-		tiers: [{ inputTokensAbove: 272000, input: 2.50, output: 11.25, cacheRead: 0.25, cacheWrite: 3.13 }],
+		input: 0.20, output: 1.20, cacheRead: 0.02, cacheWrite: 0.25,
+		tiers: [{ inputTokensAbove: 272000, input: 0.40, output: 1.80, cacheRead: 0.04, cacheWrite: 0.50 }],
 	},
 };
 

@@ -29,7 +29,7 @@ export interface ManifestSurge {
 
 export interface ManifestModel {
 	model: string;
-	/** Standard row first, then any dated windows, then any size tiers. */
+	/** Standard row first, then each dated window followed by its own size tiers, then the standard size tiers. */
 	rates: ManifestRates[];
 	surge?: ManifestSurge;
 }
@@ -77,6 +77,12 @@ function ratesFor(pricing: ModelPricing): ManifestRates[] {
 			condition: `before ${isoInstant(dt.effectiveBefore)}`,
 			input: dt.input, output: dt.output, cacheRead: dt.cacheRead, cacheWrite: dt.cacheWrite,
 		});
+		for (const t of [...(dt.tiers ?? [])].sort((a, b) => a.inputTokensAbove - b.inputTokensAbove)) {
+			rows.push({
+				condition: `before ${isoInstant(dt.effectiveBefore)}, combined input over ${t.inputTokensAbove.toLocaleString("en-US")} tokens`,
+				input: t.input, output: t.output, cacheRead: t.cacheRead, cacheWrite: t.cacheWrite,
+			});
+		}
 	}
 
 	for (const t of [...(pricing.tiers ?? [])].sort((a, b) => a.inputTokensAbove - b.inputTokensAbove)) {
@@ -125,6 +131,9 @@ export function buildPricingManifest(): PricingManifest {
 				+ "passed applies instead of the standard row — so the standard "
 				+ "row is not necessarily the price in force today, and with more "
 				+ "than one dated row it is the first, not the last, that wins. "
+				+ "Inside that window only its own 'before …, combined input over …' "
+				+ "rows apply, in place of the standard size rows; a window with none "
+				+ "has one price at every size. "
 				+ "A dated row is compared against the INTERACTION's instant, not "
 				+ "against now, and a turn whose instant could not be read is "
 				+ "priced at the standard row however old it is. For DeepSeek, "

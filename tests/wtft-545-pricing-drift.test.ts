@@ -1,7 +1,7 @@
 import * as assert from "node:assert";
 import { describe, it } from "node:test";
 
-import { calculateClaudeCost, lookupModelPricing } from "../bin/wtft.mjs";
+import { applyUserPricing, calculateClaudeCost, lookupModelPricing, MODEL_PRICING } from "../bin/wtft.mjs";
 
 const MTOK = 1_000_000;
 const near = (actual: number, expected: number) =>
@@ -72,5 +72,22 @@ describe("gpt-5.6 cards", () => {
 		near(calculateClaudeCost("gpt-5.6-terra", short, before), 0.1 * (2.50 + 15 + 0.25));
 		near(calculateClaudeCost("gpt-5.6-terra", long, before), 0.3 * 5);
 		near(calculateClaudeCost("gpt-5.6-luna", long, Date.parse("2026-07-31T00:00:00Z")), 0.3 * 0.40);
+	});
+});
+
+describe("a user card's dated window without size rows", () => {
+	it("bills a 300K turn inside the window at the card's own size tier", () => {
+		applyUserPricing({ "model-609": {
+			input: 1, output: 2, cacheRead: 0.1, cacheWrite: 1.25,
+			tiers: [{ inputTokensAbove: 272_000, input: 3, output: 6, cacheRead: 0.3, cacheWrite: 3.75 }],
+			dateTiers: [{ effectiveBefore: Date.parse("2026-01-01T00:00:00Z"), input: 2, output: 4, cacheRead: 0.2, cacheWrite: 2.5 }],
+		} });
+		try {
+			const inside = Date.parse("2025-06-01T00:00:00Z");
+			near(calculateClaudeCost("model-609", { input_tokens: 100_000 }, inside), 0.1 * 2);
+			near(calculateClaudeCost("model-609", { input_tokens: 300_000 }, inside), 0.3 * 3);
+		} finally {
+			delete MODEL_PRICING["model-609"];
+		}
 	});
 });

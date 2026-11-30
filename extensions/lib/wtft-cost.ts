@@ -23,7 +23,6 @@ export interface DateTier {
 	output: number;
 	cacheRead: number;
 	cacheWrite: number;
-	/** Size tiers inside this window, in place of the model's own `tiers`; absent, none. */
 	tiers?: CostTier[];
 }
 
@@ -239,7 +238,7 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
  * A dated window is resolved FIRST, before size tiering: when
  * `timestamp` is supplied and falls before one of `pricing.dateTiers`'
  * `effectiveBefore` cutoffs (earliest matching cutoff wins), that window's
- * quad becomes the base, and the window's own `tiers` (none when absent)
+ * quad becomes the base, and the window's own `tiers`, when present,
  * replace the model's. No timestamp, or no
  * matching window, leaves `pricing`'s own four fields as the base — this
  * function never reads the host clock.
@@ -274,7 +273,7 @@ export function resolveTieredRates(
 					cacheRead: dateTier.cacheRead,
 					cacheWrite: dateTier.cacheWrite,
 				};
-				sizeTiers = dateTier.tiers;
+				sizeTiers = dateTier.tiers ?? pricing.tiers;
 				break;
 			}
 		}

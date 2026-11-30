@@ -1541,7 +1541,8 @@ handled is not listed. A --stop of a session a harness serves ends the command a
 Daemon mode:
   -s, --session <path>  Path to session.jsonl to watch. Waits up to 1 h for a file not yet written. Exits 0
                         at once when a live daemon holds its lease, unless an older-version tag is
-                        beside the session: then it takes the lease over
+                        beside the session: then it takes the lease over, and waits up to ${TAKEOVER_EXIT_WAIT_MS / 1000} s for the
+                        per-session daemon it displaces to exit before reading the tag
   --harness <claude|pi> One process for that harness root (WTFT_CLAUDE_PROJECTS_DIR or WTFT_PI_SESSIONS_DIR);
                         claude-code is accepted for claude. It serves the sessions it is asked for
                         (--session, a focus request, a hand-off from the harness before it) and their
@@ -1552,7 +1553,8 @@ Daemon mode:
 
 Exit codes:
   0  Served until done, a management pass that ran, --session already served, or a --harness start that finds a live
-     harness of the same or a newer version and hands it its --session (or has none)
+     harness of the same or a newer version and hands it its --session (or has none);
+     a --session takeover whose displaced daemon outlives that wait
   1  --session missing, or a tag file (without --harness); a harness root missing, its pid file unreadable,
      or neither claimable nor handed a session;
      --stop refused (EPERM) or its harness lease changed or could not be removed;

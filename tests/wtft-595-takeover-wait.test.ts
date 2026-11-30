@@ -59,7 +59,7 @@ describe("awaitHolderExit", () => {
 
 describe("wtft-daemon --help names the takeover wait", () => {
 	it("says --session waits for the displaced daemon and exits 0 when it outlives the wait", () => {
-		const help = execFileSync(process.execPath, [path.join(import.meta.dirname, "../bin/wtft-daemon.mjs"), "--help"], { encoding: "utf8" });
+		const help = execFileSync(process.execPath, [path.join(import.meta.dirname, "../bin/wtft-daemon.mjs"), "--help"], { encoding: "utf8" }).replace(/\s+/g, " ");
 		assert.match(help, /waits up to \d+ s for the per-session daemon it displaces/);
 		assert.match(help, /a --session takeover whose displaced daemon outlives that wait/);
 	});

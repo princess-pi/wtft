@@ -91,3 +91,20 @@ describe("a user card's dated window without size rows", () => {
 		}
 	});
 });
+
+describe("a user card's dated window with tiers: []", () => {
+	it("bills a 300K turn inside the window at the card's own size tier", () => {
+		applyUserPricing({ "model-611": {
+			input: 1, output: 2, cacheRead: 0.1, cacheWrite: 1.25,
+			tiers: [{ inputTokensAbove: 272_000, input: 3, output: 6, cacheRead: 0.3, cacheWrite: 3.75 }],
+			dateTiers: [{ effectiveBefore: Date.parse("2026-01-01T00:00:00Z"), input: 2, output: 4, cacheRead: 0.2, cacheWrite: 2.5, tiers: [] }],
+		} });
+		try {
+			const inside = Date.parse("2025-06-01T00:00:00Z");
+			near(calculateClaudeCost("model-611", { input_tokens: 100_000 }, inside), 0.1 * 2);
+			near(calculateClaudeCost("model-611", { input_tokens: 300_000 }, inside), 0.3 * 3);
+		} finally {
+			delete MODEL_PRICING["model-611"];
+		}
+	});
+});

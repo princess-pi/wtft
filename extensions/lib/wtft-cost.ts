@@ -273,7 +273,7 @@ export function resolveTieredRates(
 					cacheRead: dateTier.cacheRead,
 					cacheWrite: dateTier.cacheWrite,
 				};
-				sizeTiers = dateTier.tiers ?? pricing.tiers;
+				sizeTiers = dateTier.tiers?.length ? dateTier.tiers : pricing.tiers;
 				break;
 			}
 		}

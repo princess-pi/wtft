@@ -133,7 +133,7 @@ export function buildPricingManifest(): PricingManifest {
 				+ "than one dated row it is the first, not the last, that wins. "
 				+ "Inside that window only its own 'before …, combined input over …' "
 				+ "rows apply, in place of the standard size rows; a window with none "
-				+ "has one price at every size. "
+				+ "uses the standard size rows. "
 				+ "A dated row is compared against the INTERACTION's instant, not "
 				+ "against now, and a turn whose instant could not be read is "
 				+ "priced at the standard row however old it is. For DeepSeek, "
